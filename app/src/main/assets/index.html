@@ -1,0 +1,2197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PLU & Balanza - La Cē Supermercado</title>
+  <style>
+    :root {
+      --primary: #e91e8c;
+      --primary-dark: #ad1457;
+      --secondary: #2e7d32;
+      --bg: #fce4ec;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --visor-bg: #1e293b;
+      --visor-box: #0f172a;
+      --accent: #38bdf8;
+      --total: #4ade80;
+      --border-soft: #f8bbd0;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 110px;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(173, 20, 87, 0.25);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    .visor {
+      background: var(--visor-bg);
+      color: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 6px 14px rgba(15, 23, 42, 0.22);
+      display: none;
+    }
+
+    .visor.active {
+      display: block;
+    }
+
+    .visor-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .visor-codes {
+      display: flex;
+      gap: 20px;
+      align-items: baseline;
+    }
+
+    .label-mini {
+      font-size: 11px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .plu-big {
+      font-size: 34px;
+      font-weight: 800;
+      color: var(--accent);
+      line-height: 1.05;
+    }
+
+    .ref-big {
+      font-size: 20px;
+      font-weight: 700;
+      color:
+none;
+      color: #fff;
+      font-size: 22px;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .visor-prod {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .visor-nombre {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .visor-precio {
+      font-size: 14px;
+      color: #cbd5e1;
+    }
+
+    .btn-link-light {
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .calc-row {
+      margin-top: 12px;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .calc-input-wrap {
+      flex: 1;
+    }
+
+    .calc-input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: var(--visor-box);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .total-box {
+      background: var(--visor-box);
+      border-radius: 10px;
+      padding: 10px 14px;
+      min-width: 135px;
+      text-align: right;
+    }
+
+    .total-val {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--total);
+    }
+
+    .search-box {
+      position: relative;
+      margin-bottom: 10px;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 12px 40px 12px 14px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-size: 16px;
+      color: var(--text);
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      font-size: 18px;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .chips {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+    }
+
+    .chip {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item-card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+      cursor: pointer;
+      border: 2px solid transparent;
+    }
+
+    .item-card.selected {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+
+    .plu-badge {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 800;
+      font-size: 18px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      min-width: 62px;
+      text-align: center;
+    }
+
+    .item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .item-name {
+      font-weight: 700;
+      font-size: 15px;
+      word-break: break-word;
+    }
+
+    .item-meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .item-right {
+      text-align: right;
+    }
+
+    .item-price {
+      font-weight: 700;
+      color: var(--secondary);
+      font-size: 14px;
+    }
+
+    .item-actions {
+      margin-top: 4px;
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+
+    .icon-btn {
+      background: #f1f5f9;
+      border: none;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      cursor: pointer;
+      color: var(--text);
+    }
+
+    .fab {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      font-size: 28px;
+      box-shadow: 0 4px 12px rgba(21, 101, 192, 0.4);
+      cursor: pointer;
+      z-index: 25;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 40;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      border-radius: 14px;
+      padding: 18px;
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal h2 {
+      margin: 0 0 4px;
+      font-size: 18px;
+    }
+
+    .modal input, .modal select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn-cancel {
+      background: #e2e8f0;
+      color: var(--text);
+      border: none;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-save {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 id="tituloApp">PLU & Balanza</h1>
+    <span id="contadorProd" style="font-size:13px;opacity:0.9;">0 prod.</span>
+  </header>
+
+  <div class="container">
+    <div id="visor" class="visor">
+      <div class="visor-top">
+        <div class="visor-codes">
+          <div>
+            <div class="label-mini">PLU</div>
+            <div id="visorPlu" class="plu-big">-</div>
+          </div>
+          <div id="visorRefWrap">
+            <div class="label-mini">Código</div>
+            <div id="visorRef" class="ref-big">-</div>
+          </div>
+        </div>
+        <button id="btnCerrarVisor" class="btn-close" title="Cerrar">✕</button>
+      </div>
+
+      <div class="visor-prod">
+        <div>
+          <div id="visorNombre" class="visor-nombre">Producto</div>
+          <div id="visorPrecio" class="visor-precio">Precio: $0.00 / kg</div>
+        </div>
+        <button id="btnEditarPrecioVisor" class="btn-link-light">Editar precio</button>
+      </div>
+
+      <div class="calc-row">
+        <div class="calc-input-wrap">
+          <div class="label-mini" style="margin-bottom:4px;">Peso (kg)</div>
+          <input id="inputPeso" class="calc-input" type="text" inputmode="decimal" placeholder="Ej: 0.450" />
+        </div>
+        <div class="total-box">
+          <div class="label-mini">Total</div>
+          <div id="visorTotal" class="total-val">$0.00</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="search-box">
+      <input id="inputBuscar" class="search-input" type="text" placeholder="Buscar por nombre, PLU o código..." autocomplete="off" />
+      <button id="btnLimpiarBuscar" class="clear-btn" title="Limpiar">✕</button>
+    </div>
+
+    <div id="chipsCategoria" class="chips"></div>
+    <div id="listaProductos" class="list"></div>
+  </div>
+
+  <button id="btnNuevo" class="fab" title="Agregar PLU">+</button>
+
+  <!-- Modal Nuevo Producto -->
+  <div id="modalNuevo" class="modal-backdrop">
+    <div class="modal">
+      <h2>Nuevo Producto PLU</h2>
+      <input id="nuevoPlu" type="text" inputmode="numeric" placeholder="PLU (ej. 645)" />
+      <input id="nuevoRef" type="text" inputmode="numeric" placeholder="Código referencia (opcional)" />
+      <input id="nuevoNombre" type="text" placeholder="Nombre del producto" />
+      <select id="nuevoCategoria">
+        <option value="Verduras y Hortalizas">Verduras y Hortalizas</option>
+        <option value="Frutas">Frutas</option>
+        <option value="Secos y Especias">Secos y Especias</option>
+        <option value="Otros">Otros</option>
+      </select>
+      <input id="nuevoPrecio" type="text" inputmode="decimal" placeholder="Precio por kg (opcional)" />
+      <div class="modal-actions">
+        <button id="cancelarNuevo" class="btn-cancel">Cancelar</button>
+        <button id="guardarNuevo" class="btn-save">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Editar Precio -->
+  <div id="modalPrecio" class="modal-backdrop">
+    <div class="modal">
+      <h2>Editar Precio por Kg</h2>
+      <div id="textoProductoPrecio" style="font-size:14px;color:#64748b;"></div>
+      <input id="inputNuevoPrecio" type="text" inputmode="decimal" placeholder="Precio por kg (ej. 3.50)" />
+      <div class="modal-actions">
+        <button id="cancelarPrecio" class="btn-cancel">Cancelar</button>
+        <button id="guardarPrecio" class="btn-save">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "balanza_plu_productos_v1";
+    const CATEGORIAS = ["Todas", "Verduras y Hortalizas", "Frutas", "Secos y Especias", "Otros"];
+
+    function clasificarCategoria(nombre) {
+      const n = nombre.toUpperCase();
+      const secos = ["ACEITUNA", "ALCAPARRA", "AJONJOLI", "ALMENDRA", "AVELLANA", "CACAO", "CANELA", "CARAOTA", "CEREAL", "CHIA", "CLAVO", "COCO", "COMINO", "CURCUMA", "CURRY", "ENCURTIDO", "ESPECIA", "FENOGRECO", "FRIJOL", "FRUTO SECO", "GARBANZO", "GELATINA", "GOTAS DE CHOCOLATE", "GRANOLA", "HABAS", "LEVADURA", "LINAZA", "MAICENA", "MAIZ", "MANI", "MEREY", "NUEZ", "ONOTO", "OREGANO", "PAN RALLADO", "PANKO", "PASTA", "PIMIENTA", "PISTACHO", "POLVO DE HORNEAR", "POLVOROSAS", "QUINCHONCHO", "QUINOA", "SAL", "SEMILLA", "STEVIA", "TAPIRAMA", "TOMILLO"];
+      const frutas = ["AGUACATE", "ARANDANO", "CAMBUR", "CAQUI", "CEREZA", "CIRUELA", "COCO PILOS", "DURAZNO", "FRESA", "FRUTA", "GOMITAS", "GRANADA", "GUANABANA", "GUAYABA", "HIGO", "KIWI", "LECHOZA", "LIMON", "MANDARINA", "MANGA", "MANGO", "MANZANA", "MELOCOTON", "MELON", "MORA", "NARANJA", "PARCHITA", "PATILLA", "PERA", "PINA", "PITAHAYA", "PLATANO", "TORONJA", "UCHUVA", "UVA", "ZAPOTE"];
+      const verduras = ["ACELGA", "AJI", "AJO", "ALBAHACA", "ALCACHOFA", "ALPISTE", "APIO", "ARROZ", "AUYAMA", "BATATA", "BERENJENA", "BERRO", "BICARBONATO", "BROCOLI", "BRUSELAS", "CALABACIN", "CEBOLLA", "CEBOLLIN", "CHAYOTA", "CHICORIA", "CHILE", "CHIMICHURRI", "CILANTRO", "COLIFLOR", "COLINABO", "ENSALADA", "ESPARRAGO", "ESPINACA", "EUCALIPTO", "FAYON", "FLOR DE JAMAICA", "HIERBABUENA", "HINOJO", "HOJAS", "JENGIBRE", "JOJOBA", "LECHUGA", "MENTA", "NAME", "OCUMO", "PAK CHOI", "PALMERITAS", "PAPA", "PAPRIKA", "PEPINILLO", "PEPINO", "PEREJIL", "PICANTE", "PICO E GALLO", "PIMENTON", "PIMIENTO", "PULPA DE LECHOZA", "RABANO", "RADICCHIO", "REMOLACHA", "REPOLLO", "ROMERO", "RUDA", "RUGULA", "RUSARBO", "SABROSEADOR", "TE VERDE", "TILO", "TOMATE", "TOPOCHO", "TORONJIL", "VAINITA", "VEGETALES", "VERDURA", "YUCA", "ZANAHORIA"];
+
+      if (secos.some(k => n.includes(k))) return "Secos y Especias";
+      if (frutas.some(k => n.includes(k))) return "Frutas";
+      if (verduras.some(k => n.includes(k))) return "Verduras y Hortalizas";
+      return "Otros";
+    }
+
+    const RAW_DATA = [
+      ["458", "74241", "ACEITUNAS RELLENAS X KG"],
+      ["348", "74041", "ACEITUNAS VERDES CON HUE"],
+      ["372", "74066", "ACELGA X KG"],
+      ["407", "74090", "ADOBO X KG"],
+      ["449", "74232", "AGUACATE CRIOLLO X KG"],
+      ["326", "74019", "AGUACATE X KG"],
+      ["554", "74337", "AJI CHERERE X KG"],
+      ["598", "74382", "AJI DULCE CT X KG"],
+      ["320", "74013", "AJI DULCE X KG"],
+      ["332", "74025", "AJI DULCE/PICANTE PROMO"],
+      ["505", "74288", "AJI PICANTE X KG"],
+      ["440", "74223", "AJINOMOTO X KG"],
+      ["352", "74045", "AJO CHINO X KG"],
+      ["325", "74018", "AJO CRIOLLO X KG"],
+      ["463", "74246", "AJO GRANULADO X KG"],
+      ["469", "74252", "AJO MOLIDO X KG"],
+      ["517", "74300", "AJO PELADO X KG"],
+      ["313", "74006", "AJO PORRO X KG"],
+      ["431", "74114", "AJO, CEBOLLA Y PEREJIL X"],
+      ["353", "74046", "AJONJOLI BLANCO X KG"],
+      ["611", "74395", "AJONJOLI PRIME X KG"],
+      ["391", "74074", "ALBAHACA X KG"],
+      ["523", "74306", "ALCACHOFA X KG"],
+      ["349", "74042", "ALCAPARRAS X KG"],
+      ["404", "74087", "ALINO PREPARADO X KG"],
+      ["354", "74047", "ALMENDRAS FILETEADAS X K"],
+      ["370", "74064", "ALMENDRAS PELADAS X KG"],
+      ["419", "74102", "ANIS DULCE X KG"],
+      ["454", "74237", "ANIS ESTRELLADO X KG"],
+      ["317", "74010", "APIO ESPANA X KG"],
+      ["316", "74009", "APIO X KG"],
+      ["583", "74367", "ARROZ HOMAI X KG"],
+      ["607", "74391", "ARROZ NISHIKI PREMIUM X"],
+      ["585", "74369", "AUYAMA BARBARA X KG"],
+      ["327", "74020", "AUYAMA X KG"],
+      ["621", "74405", "AVELLANAS CON PIEL X KG"],
+      ["514", "74297", "AVELLANAS X KG"],
+      ["599", "74383", "BATATA CT KG"],
+      ["434", "74117", "BATATA X KG"],
+      ["350", "74043", "BERENJENA X KG"],
+      ["610", "74394", "BERRO X KG"],
+      ["421", "74104", "BICARBONATO (SODA) X KG"],
+      ["321", "74014", "BROCOLI X KG"],
+      ["507", "74290", "BRUSELAS X KG"],
+      ["420", "74103", "CACAO EN POLVO X KG"],
+      ["592", "74376", "CALABACIN AMAR REDONDO X"],
+      ["591", "74375", "CALABACIN AMARILLO HIB X"],
+      ["324", "74017", "CALABACIN X KG"],
+      ["444", "74227", "CALDO DE POLLO X KG"],
+      ["396", "74079", "CAMBUR CT MADURO X KG"],
+      ["567", "74350", "CAMBUR CT X KG"],
+      ["368", "74061", "CAMBUR MADURO X KG"],
+      ["342", "74035", "CAMBUR X KG"],
+      ["442", "74225", "CANELA ENTERA X KG"],
+      ["422", "74105", "CANELA MOLIDA X KG"],
+      ["617", "74401", "CARAOTAS NEGRAS X KG"],
+      ["405", "74088", "CARMENCITA X KG"],
+      ["335", "74028", "CEBOLLA GRANDE X"],
+      ["314", "74007", "CEBOLLA EN PROMO XKG"],
+      ["511", "74294", "CEBOLLA GRANULADA X KG"],
+      ["474", "74257", "CEBOLLA MORADA PROMOCION"],
+      ["393", "74076", "CEBOLLA MORADA X KG"],
+      ["566", "74349", "CEBOLLIN CRIOLLO X KG"],
+      ["312", "74005", "CEBOLLIN X KG"],
+      ["533", "74316", "CEREAL HOJUELAS DE MAIZ"],
+      ["482", "74265", "CEREAL X KG"],
+      ["520", "74303", "CHAMPINON X KG"],
+      ["497", "74280", "CHAYOTA X KG"],
+      ["586", "74370", "CHICORIA X KG"],
+      ["557", "74340", "CHIMICHURRI X KG"],
+      ["564", "74347", "CILANTRO EN GRANO X KG"],
+      ["336", "74029", "CILANTRO X KG"],
+      ["478", "74261", "CIRUELA CRIOLLA X KG"],
+      ["575", "74358", "CIRUELA CT X KG"],
+      ["479", "74262", "CIRUELA IMPORTADA X KG"],
+      ["358", "74051", "CIRUELAS PASAS X KG"],
+      ["441", "74224", "CLAVO DULCE X KG"],
+      ["447", "74230", "COCO DESHIDRATADO X KG"],
+      ["450", "74233", "COCO PILOS X KG"],
+      ["496", "74279", "COCO RALLADO X KG"],
+      ["544", "74327", "COLA DE CABALLO X KG"],
+      ["608", "74392", "COLIFLOR VERDE X KG"],
+      ["322", "74015", "COLIFLOR X KG"],
+      ["609", "74393", "COLINABO X KG"],
+      ["439", "74222", "COMINO ENTERO X KG"],
+      ["472", "74255", "COMINO MOLIDO DE PRIMERA"],
+      ["406", "74089", "COMINO MOLIDO X KG"],
+      ["402", "74085", "CURCUMA MOLIDA X KG"],
+      ["485", "74268", "CURCUMA X KG"],
+      ["401", "74084", "CURRY PURO X KG"],
+      ["328", "74021", "DURAZNO CT XKG"],
+      ["418", "74100", "DURAZNO GRANDE EC PROMO"],
+      ["495", "74278", "DURAZNO GRANDE X KG"],
+      ["413", "74096", "DURAZNO PROMO X KG"],
+      ["562", "74345", "ENCURTIDO DE BERENJENA X"],
+      ["559", "74342", "ENCURTIDO DE CEBOLLA X K"],
+      ["560", "74343", "ENCURTIDO REMOLCH Y CILA"],
+      ["542", "74325", "ENCURTIDOS X KG"],
+      ["323", "74016", "ENSALADA DE AGUACATE X K"],
+      ["415", "74099", "ENSALADA MIXTA X KG"],
+      ["414", "74097", "ENSALADA RALLADA X KG"],
+      ["503", "74286", "ESPARRAGO X KG"],
+      ["589", "74373", "ESPINACA ITALIANA X KG"],
+      ["351", "74044", "ESPINACA X KG"],
+      ["530", "74313", "EUCALIPTO FRESCO X KG"],
+      ["603", "74387", "FAYON CT X KG"],
+      ["451", "74234", "FENOGRECO X KG"],
+      ["435", "74118", "FLOR DE JAMAICA X KG"],
+      ["307", "74000", "FRESA X KG"],
+      ["359", "74052", "FRUTA CONFITADA X KG"],
+      ["552", "74335", "FRUTAS MIXTAS X KG"],
+      ["462", "74245", "FRUTOS C/COBERTURAS DE C"],
+      ["392", "74075", "FRUTOS SECOS MIXTOS X KG"],
+      ["624", "74408", "FRUTOS SECOS SALADOS X KG"],
+      ["395", "74078", "GARBANZO IMPORTADO X KG"],
+      ["571", "74354", "GELATINA SIN SABOR X KG"],
+      ["620", "74404", "GOMITAS SURTIDAS X KG"],
+      ["529", "74312", "GOTAS DE CHOCOLATE X KG"],
+      ["545", "74328", "GRANADA X KG"],
+      ["513", "74296", "GRANOLA EN HOJUELAS MIEL"],
+      ["403", "74086", "GRANOLA X KG"],
+      ["426", "74109", "GUANABANA X KG"],
+      ["601", "74385", "GUAYABA CT X KG"],
+      ["498", "74281", "GUAYABA EN PROMO X KG"],
+      ["306", "73999", "GUAYABA X KG"],
+      ["597", "74381", "GUISANTES CT X KG"],
+      ["590", "74374", "HABAS X KG"],
+      ["389", "74072", "HIERBABUENA X KG"],
+      ["546", "74329", "HIGO X KG"],
+      ["493", "74276", "HINOJO X KG"],
+      ["388", "74071", "HOJA DE HALLACA X KG"],
+      ["470", "74253", "HOJAS DE ALBAHACA FRESCA"],
+      ["427", "74110", "HOJAS DE LAUREL X KG"],
+      ["453", "74236", "HOJAS DE SEN X KG"],
+      ["465", "74248", "JENGIBRE DESHIDRATADO X"],
+      ["365", "74058", "JENGIBRE X KG"],
+      ["343", "74036", "JOJOBA X KG"],
+      ["473", "74256", "KIWI X KG"],
+      ["304", "73997", "LECHOSA X KG"],
+      ["521", "74304", "LECHOZA PROMO"],
+      ["329", "74022", "LECHUGA AMERICANA X KG"],
+      ["460", "74243", "LECHUGA CRIOLLA X KG"],
+      ["605", "74389", "LECHUGA ENDIVIA X KG"],
+      ["593", "74377", "LECHUGA ESCAROLA X KG"],
+      ["594", "74378", "LECHUGA GENOVEZA X KG"],
+      ["618", "74402", "LECHUGA MORADA X KG"],
+      ["551", "74334", "LECHUGA PROMO X KG"],
+      ["334", "74027", "LECHUGA ROMANA X KG"],
+      ["459", "74242", "LEVADURA X KG"],
+      ["606", "74390", "LIMON CHINOTTO X KG"],
+      ["341", "74034", "LIMON X KG"],
+      ["438", "74221", "LINAZA X KG"],
+      ["466", "74249", "LLUVIA DE MANI X KG"],
+      ["446", "74229", "LLUVIAS DE COLORES X KG"],
+      ["516", "74299", "MAICENA X KG"],
+      ["471", "74254", "MAIZ INFLADO X KG"],
+      ["532", "74315", "MALOJILLO X KG"],
+      ["475", "74258", "MANDARINA IMPORTADA X KG"],
+      ["500", "74283", "MANDARINA PROMO X KG"],
+      ["340", "74033", "MANDARINA X KG"],
+      ["570", "74353", "MANGA CT X KG"],
+      ["425", "74108", "MANGA X KG"],
+      ["499", "74282", "MANGO X KG"],
+      ["456", "74239", "MANI COCO LIMON X KG"],
+      ["355", "74048", "MANI CON AJONJOLI X KG"],
+      ["534", "74317", "MANI CON LINAZA X KG"],
+      ["494", "74277", "MANI EN CONCHA JUMBO X K"],
+      ["540", "74323", "MANI GARRAP CHICLE AZUL"],
+      ["535", "74318", "MANI GARRAPIN AJONJOLI X"],
+      ["536", "74319", "MANI GARRAPIN FRESA AJON"],
+      ["356", "74049", "MANI GARRAPINADO ROJO X"],
+      ["410", "74093", "MANI GARRAPINADO X KG NO"],
+      ["537", "74320", "MANI JAPONES MIXTO X KG"],
+      ["437", "74220", "MANI JAPONES X KG"],
+      ["445", "74228", "MANI JUMBO SALADO X KG"],
+      ["330", "74023", "MANI MEZCLA SALADO X KG"],
+      ["538", "74321", "MANI NARANJA X KG"],
+      ["362", "74055", "MANI NATURAL X KG"],
+      ["448", "74231", "MANI PICANTE X KG"],
+      ["539", "74322", "MANI PINA X KG"],
+      ["374", "74067", "MANI SALADO X KG"],
+      ["584", "74368", "MANTEQUILLA C/AJO Y PERE"],
+      ["578", "74361", "MANZANA GALA 113 EXTRA X"],
+      ["549", "74332", "MANZANA GALA 113 X KG"],
+      ["579", "74362", "MANZANA GALA 150 EXTRA X"],
+      ["548", "74331", "MANZANA MODI X KG"],
+      ["547", "74330", "MANZANA PINK LADY X KG"],
+      ["543", "74326", "MANZANA PINK LADY X UND"],
+      ["576", "74359", "MANZANA ROJA 100 CHILE X"],
+      ["577", "74360", "MANZANA ROJA 150 CHILE X"],
+      ["555", "74338", "MANZANA ROJA X KG"],
+      ["346", "74039", "MANZANA VERDE"],
+      ["580", "74363", "MANZANA VERDE GRANNY 100"],
+      ["550", "74333", "MANZANA VERDE X KG"],
+      ["553", "74336", "MANZANAS MIXTAS X KG"],
+      ["506", "74289", "MANZANILLA FRESCA X KG"],
+      ["432", "74115", "MANZANILLA X KG"],
+      ["600", "74384", "MELOCOTON CT X KG"],
+      ["302", "73995", "MELON X KG"],
+      ["525", "74308", "MENTA FRESCA X KG"],
+      ["464", "74247", "MENTA X KG"],
+      ["357", "74050", "MEREY X KG"],
+      ["339", "74032", "MORA FRESCA CT X KG"],
+      ["526", "74309", "NABO X KG"],
+      ["490", "74273", "NARANJA EN PROMO X KG"],
+      ["476", "74259", "NARANJA IMPORTADA X KG"],
+      ["301", "73994", "NARANJA X KG"],
+      ["375", "74068", "NUECES PELADAS X KG"],
+      ["484", "74267", "NUEZ MOSCADA MOLIDA X KG"],
+      ["400", "74083", "NUEZ MOSCADA X KG"],
+      ["337", "74030", "NAME X KG"],
+      ["390", "74073", "OCUMO CHINO X KG"],
+      ["331", "74024", "OCUMO CRIOLLO X KG"],
+      ["376", "74069", "ONOTO ENTERO X KG"],
+      ["408", "74091", "ONOTO MOLIDO X KG"],
+      ["377", "74070", "OREGANO ENTERO X KG"],
+      ["409", "74092", "OREGANO MOLIDO X KG"],
+      ["595", "74379", "PAK CHOI X KG"],
+      ["614", "74398", "PALMERITAS X KG"],
+      ["412", "74095", "PAN RALLADO X KG"],
+      ["582", "74366", "PANKO AMARILLO X KG"],
+      ["581", "74365", "PANKO BLANCO X KG"],
+      ["509", "74292", "PAPA COLOMBIANA PROMO XK"],
+      ["430", "74113", "PAPA COLOMBINA X KG"],
+      ["367", "74060", "PAPA LAVADA X KG"],
+      ["308", "74001", "PAPA X KG"],
+      ["616", "74400", "PAPAS ENCURTIDAS X KG"],
+      ["467", "74250", "PAPRIKA AHUMADA X KG"],
+      ["394", "74077", "PAPRIKA DULCE X KG"],
+      ["602", "74386", "PARCHITA CT X KG"],
+      ["305", "73998", "PARCHITA X KG"],
+      ["541", "74324", "PASTA SECA X KG"],
+      ["613", "74397", "PASTA SECA X KG"],
+      ["303", "73996", "PATILLA X KG"],
+      ["574", "74357", "PEPINILLO CT X KG"],
+      ["319", "74012", "PEPINO X KG"],
+      ["556", "74339", "PERA X KG"],
+      ["565", "74348", "PEREJIL RIZADO X KG"],
+      ["366", "74059", "PEREJIL X KG"],
+      ["561", "74344", "PICANTE CHERERE X KG"],
+      ["612", "74396", "PICANTE ROCOTO X KG"],
+      ["558", "74341", "PICO E GALLO X KG"],
+      ["569", "74352", "PIMENTON AMARILLO CT X K"],
+      ["519", "74302", "PIMENTON AMARILLO X KG"],
+      ["489", "74272", "PIMENTON EN PROMO X KG"],
+      ["568", "74351", "PIMENTON ROJO CT X KG"],
+      ["318", "74011", "PIMENTON ROJO X KG"],
+      ["338", "74031", "PIMENTON VERDE X KG"],
+      ["502", "74285", "PIMIENTA BLANCA MOL X KG"],
+      ["483", "74266", "PIMIENTA EN GRANO X KG"],
+      ["572", "74355", "PIMIENTA ENTERA NEGRA X"],
+      ["399", "74082", "PIMIENTA MOLIDA NEGRA X"],
+      ["587", "74371", "PIMIENTO X KG"],
+      ["461", "74244", "PIMIENTON AMARILLO X KG"],
+      ["619", "74403", "PINA DESHIDRATADA X KG"],
+      ["345", "74038", "PINA ORO MIEL X KG"],
+      ["623", "74407", "PISTACHO PELADO X KG"],
+      ["361", "74054", "PISTACHO X KG"],
+      ["477", "74260", "PITAHAYA X KG"],
+      ["300", "73993", "PLATANO X KG"],
+      ["433", "74116", "POLVO DE HORNEAR POR KG"],
+      ["615", "74399", "POLVOROSAS PEQ X KG"],
+      ["369", "74063", "PULPA DE LECHOZA"],
+      ["468", "74251", "QUINOA X KG"],
+      ["492", "74275", "RABANO X KG"],
+      ["588", "74372", "RADICCHIO X KG"],
+      ["487", "74270", "REMOLACHA EN PROMO X KG"],
+      ["315", "74008", "REMOLACHA X KG"],
+      ["417", "74101", "REPOLLO CHINO X KG"],
+      ["344", "74037", "REPOLLO MORADO X KG"],
+      ["310", "74003", "REPOLLO X KG"],
+      ["364", "74057", "ROCOTO X KG"],
+      ["398", "74081", "ROMERO FRESCO X KILO"],
+      ["455", "74238", "ROMERO X KG"],
+      ["522", "74305", "RUDA X KG"],
+      ["504", "74287", "RUGULA X KG"],
+      ["596", "74380", "RUSARBO X KG"],
+      ["428", "74111", "SABROSEADOR X KG"],
+      ["625", "74409", "SAL ROSA DEL HIMALAYA X KG"],
+      ["622", "74406", "SEM. DE GIRASOL PELADA X KG"],
+      ["528", "74311", "SEMILLA DE GIRASOL X KG"],
+      ["515", "74298", "SEMILLAS DE AUYAMA X KG"],
+      ["436", "74119", "SEMILLAS DE CHIA"],
+      ["481", "74264", "SIETE ESPECIAS X KG"],
+      ["512", "74295", "STEVIA X KG"],
+      ["452", "74235", "TE VERDE X KG"],
+      ["510", "74293", "TILO X KG"],
+      ["508", "74291", "TOMATE CHERRY X KG"],
+      ["457", "74240", "TOMATE DE ARBOL X KG"],
+      ["488", "74271", "TOMATE EN PROMO X KG"],
+      ["423", "74106", "TOMATE PARA SALSA X KG"],
+      ["311", "74004", "TOMATE X KG"],
+      ["443", "74226", "TOMILLO X KG"],
+      ["563", "74346", "TOPOCHO X KG"],
+      ["524", "74307", "TORONJA X KG"],
+      ["531", "74314", "TORONJIL FRESCO X KG"],
+      ["604", "74388", "UCHUVA CT X KG"],
+      ["360", "74053", "UVAS PASAS X KG"],
+      ["411", "74094", "UVAS ROJAS IMPORTADA X K"],
+      ["397", "74080", "UVAS ROJAS X KG"],
+      ["480", "74263", "UVAS VERDES IMPORTADAS X"],
+      ["518", "74301", "UVAS VERDES X KG"],
+      ["429", "74112", "VAINITA X KG"],
+      ["573", "74356", "VAINITAS CT X KG"],
+      ["416", "74098", "VEGETALES MIXTOS X KG"],
+      ["363", "74056", "VERDURA ESPECIAL X KG"],
+      ["486", "74269", "VERDURAS PELADAS X KG"],
+      ["501", "74284", "VERDURAS Y RAMAS SURTIDA"],
+      ["333", "74026", "YUCA X KG"],
+      ["491", "74274", "ZANAHORIA EN PROMO X KG"],
+      ["309", "74002", "ZANAHORIA X KG"],
+      ["527", "74310", "ZAPOTE X KG"],
+      ["626", null, "TAPIRAMA BLANCA X KG"],
+      ["627", null, "CARAOTAS ROJAS X KG"],
+      ["628", null, "TAPIRAMA PINTADA X KG"],
+      ["629", null, "FRIJOL BAYO X KG"],
+      ["630", null, "QUINCHONCHO X KG"],
+      ["641", null, "CEREZAS EN ALMIBAR"],
+      ["642", null, "FRIJOL BLANCO X KG"],
+      ["643", null, "ALPISTE X KG"],
+      ["644", null, "MAIZ BLANCO"],
+      ["635", null, "ARVEJA VERDE"],
+      ["634", null, "PUNTO NEGRO"],
+      ["638", null, "REPOLLO CRESPO"],
+      ["639", null, "CAQUI"],
+      ["631", null, "CHILE JALAPENO"],
+      ["640", null, "MANI LIMON Y PIMIENTA"],
+      ["543", null, "REPOLLO CORIANO"],
+      ["633", null, "AJONJOLI NEGRO"],
+      ["636", null, "COLIFLOR MORADA"],
+      ["624", null, "FRUTO SECO MEZCLADO SALADO"],
+      ["637", null, "LENTEJAS"],
+      ["632", null, "MINI BERENJENA"]
+    ];
+
+    function cargarProductos() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          return JSON.parse(saved);
+        } catch (e) {}
+      }
+      const inicial = RAW_DATA.map(([plu, codigoReferencia, nombre], idx) => ({
+        id: "prod_" + idx + "_" + plu,
+        plu,
+        codigoReferencia,
+        nombre,
+        categoria: clasificarCategoria(nombre),
+        precioPorKg: 0
+      }));
+      guardarProductos(inicial);
+      return inicial;
+    }
+
+    function guardarProductos(lista) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(lista));
+    }
+
+    let productos = cargarProductos();
+    let categoriaActual = "Todas";
+    let busquedaActual = "";
+    let productoActivoId = null;
+    let idEditandoPrecio = null;
+
+    const visor = document.getElementById("visor");
+    const visorPlu = document.getElementById("visorPlu");
+    const visorRefWrap = document.getElementById("visorRefWrap");
+    const visorRef = document.getElementById("visorRef");
+    const visorNombre = document.getElementById("visorNombre");
+    const visorPrecio = document.getElementById("visorPrecio");
+    const visorTotal = document.getElementById("visorTotal");
+    const inputPeso = document.getElementById("inputPeso");
+    const inputBuscar = document.getElementById("inputBuscar");
+    const chipsContainer = document.getElementById("chipsCategoria");
+    const listaContainer = document.getElementById("listaProductos");
+    const contadorProd = document.getElementById("contadorProd");
+
+    function renderChips() {
+      chipsContainer.innerHTML = "";
+      CATEGORIAS.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.className = "chip" + (cat === categoriaActual ? " active" : "");
+        btn.textContent = cat;
+        btn.onclick = () => {
+          categoriaActual = cat;
+          renderChips();
+          renderLista();
+        };
+        chipsContainer.appendChild(btn);
+      });
+    }
+
+    function actualizarVisor() {
+      const prod = productos.find(p => p.id === productoActivoId);
+      if (!prod) {
+        visor.classList.remove("active");
+        return;
+      }
+      visor.classList.add("active");
+      visorPlu.textContent = prod.plu;
+      if (prod.codigoReferencia) {
+        visorRefWrap.style.display = "block";
+        visorRef.textContent = prod.codigoReferencia;
+      } else {
+        visorRefWrap.style.display = "none";
+      }
+      visorNombre.textContent = prod.nombre;
+      visorPrecio.textContent = `Precio: $${Number(prod.precioPorKg || 0).toFixed(2)} / kg`;
+
+      const pesoNum = parseFloat((inputPeso.value || "0").replace(",", "."));
+      const pesoValido = isNaN(pesoNum) ? 0 : pesoNum;
+      const total = pesoValido * Number(prod.precioPorKg || 0);
+      visorTotal.textContent = `$${total.toFixed(2)}`;
+    }
+
+    function renderLista() {
+      contadorProd.textContent = `${productos.length} prod.`;
+      const q = busquedaActual.trim().toLowerCase();
+
+      const filtrados = productos.filter(p => {
+        const matchCat = categoriaActual === "Todas" || p.categoria === categoriaActual;
+        const matchText = !q ||
+          p.nombre.toLowerCase().includes(q) ||
+          String(p.plu).toLowerCase().includes(q) ||
+          (p.codigoReferencia && String(p.codigoReferencia).toLowerCase().includes(q));
+        return matchCat && matchText;
+      });
+
+      listaContainer.innerHTML = "";
+      if (filtrados.length === 0) {
+        listaContainer.innerHTML = `<div style="text-align:center;color:#64748b;padding:24px;">No se encontraron productos.</div>`;
+        return;
+      }
+
+      filtrados.forEach(prod => {
+        const card = document.createElement("div");
+        card.className = "item-card" + (prod.id === productoActivoId ? " selected" : "");
+        card.onclick = () => {
+          productoActivoId = prod.id;
+          inputPeso.value = "";
+          actualizarVisor();
+          renderLista();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        };
+
+        const refText = prod.codigoReferencia
+          ? `Cód: ${prod.codigoReferencia} · ${prod.categoria}`
+          : prod.categoria;
+
+        card.innerHTML = `
+          <div class="plu-badge">${prod.plu}</div>
+          <div class="item-info">
+            <div class="item-name">${prod.nombre}</div>
+            <div class="item-meta">${refText}</div>
+          </div>
+          <div class="item-right">
+            <div class="item-price">$${Number(prod.precioPorKg || 0).toFixed(2)}/kg</div>
+            <div class="item-actions">
+              <button class="icon-btn btn-edit" title="Editar precio">Precio</button>
+              <button class="icon-btn btn-del" title="Eliminar">Borrar</button>
+            </div>
+          </div>
+        `;
+
+        card.querySelector(".btn-edit").onclick = (e) => {
+          e.stopPropagation();
+          abrirModalPrecio(prod.id);
+        };
+
+        card.querySelector(".btn-del").onclick = (e) => {
+          e.stopPropagation();
+          productos = productos.filter(x => x.id !== prod.id);
+          if (productoActivoId === prod.id) {
+            productoActivoId = null;
+            actualizarVisor();
+          }
+          guardarProductos(productos);
+          renderLista();
+        };
+
+        listaContainer.appendChild(card);
+      });
+    }
+
+    inputBuscar.oninput = (e) => {
+      busquedaActual = e.target.value;
+      renderLista();
+    };
+
+    document.getElementById("btnLimpiarBuscar").onclick = () => {
+      busquedaActual = "";
+      inputBuscar.value = "";
+      renderLista();
+    };
+
+    inputPeso.oninput = () => actualizarVisor();
+
+    document.getElementById("btnCerrarVisor").onclick = () => {
+      productoActivoId = null;
+      inputPeso.value = "";
+      actualizarVisor();
+      renderLista();
+    };
+
+    const modalNuevo = document.getElementById("modalNuevo");
+    document.getElementById("btnNuevo").onclick = () => {
+      document.getElementById("nuevoPlu").value = "";
+      document.getElementById("nuevoRef").value = "";
+      document.getElementById("nuevoNombre").value = "";
+      document.getElementById("nuevoPrecio").value = "";
+      modalNuevo.classList.add("active");
+    };
+    document.getElementById("cancelarNuevo").onclick = () => modalNuevo.classList.remove("active");
+    document.getElementById("guardarNuevo").onclick = () => {
+      const plu = document.getElementById("nuevoPlu").value.trim();
+      const ref = document.getElementById("nuevoRef").value.trim();
+      const nombre = document.getElementById("nuevoNombre").value.trim().toUpperCase();
+      const cat = document.getElementById("nuevoCategoria").value;
+      const precioVal = parseFloat(document.getElementById("nuevoPrecio").value.replace(",", "."));
+      const precioPorKg = isNaN(precioVal) || precioVal < 0 ? 0 : precioVal;
+
+      if (!plu || !nombre) return;
+
+      productos.unshift({
+        id: "prod_" + Date.now(),
+        plu,
+        codigoReferencia: ref || null,
+        nombre,
+        categoria: cat,
+        precioPorKg
+      });
+      guardarProductos(productos);
+      modalNuevo.classList.remove("active");
+      renderLista();
+    };
+
+    const modalPrecio = document.getElementById("modalPrecio");
+    const inputNuevoPrecio = document.getElementById("inputNuevoPrecio");
+    const textoProductoPrecio = document.getElementById("textoProductoPrecio");
+
+    function abrirModalPrecio(id) {
+      const prod = productos.find(p => p.id === id);
+      if (!prod) return;
+      idEditandoPrecio = id;
+      textoProductoPrecio.textContent = `${prod.nombre} (PLU ${prod.plu})`;
+      inputNuevoPrecio.value = prod.precioPorKg > 0 ? String(prod.precioPorKg) : "";
+      modalPrecio.classList.add("active");
+    }
+
+    document.getElementById("btnEditarPrecioVisor").onclick = () => {
+      if (productoActivoId) abrirModalPrecio(productoActivoId);
+    };
+
+    document.getElementById("cancelarPrecio").onclick = () => modalPrecio.classList.remove("active");
+    document.getElementById("guardarPrecio").onclick = () => {
+      const val = parseFloat(inputNuevoPrecio.value.replace(",", "."));
+      if (isNaN(val) || val < 0 || !idEditandoPrecio) return;
+      productos = productos.map(p => p.id === idEditandoPrecio ? { ...p, precioPorKg: val } : p);
+      guardarProductos(productos);
+      modalPrecio.classList.remove("active");
+      actualizarVisor();
+      renderLista();
+    };
+
+    renderChips();
+    renderLista();
+  </script>
+</body>
+</html>
+F�7^XO+0�U�I�S,ν%��gwOo�e뤢�7'y�Ɖr���܍�{`���aE������J-�ۍ9���6A��&X����@�:Y� ��8}C,���>_8"4�a��{:A�]��".������e2��Y����� "��"��tXt(3��
+����d��y!$���vLrR��7`��W()	4k!�њ�䄜@=e}�AN`S�Wo9Q�6���r.��V��&�����A���8
+���D��C��Dg>�>S9�u�u)\8��gM ')��@m�ʘ08��_'���z?`X8d5R�`j�lSs��a�(]����S|�e�81�i��@ѮN\�`��Զ�O[N����}:����P�C}���j�И�g�s�I�������w�Z��h�k���o���(�(x�P�FehU�A	<c_�5J�7����zOӆ�%Ѿ?XM������7�n_�zsq<.�E�p��tF�R^� Ԍ�:�:��'!(�#�ôY�Lӊ��բ�
+$�s�-��Ȭ�s.t����΅��j�}�n~%帵˃}/�//ҡ��e,|.�D�8h'���à���ݬ��FkZ��t���`qnH#��k���a���q3�`�7I
+k9�ؼ�
+T�f��k	���.vF�ݜ��f2ưE�m�ih1 �C��怀�$놳i�TQ�3��jE:�_�Q�_�R�c��R���1d:_�I+�����Jkq��9�]�rp��98��nt�v1�<^ ��=��_�sS�t�=�"� ˋ-h�O'��a���+��([,4��t6j���n�&����PmG�Ы��{a�Y$>}���D��E: �E��|�D�H��s��w��:���}>[�����%�//�� ����٤EX��~� O{��-�d�WO�B��0GF�dL|��C�G���q�H*�/#z2/*��
+1�/:
+�sνP�X�c�����Y�l�������/�/�s�`�f��v�Ǿ[�L�\!�h���f0��������;����>w�}� �M��4~c^-H� 	�55��a�N���;mzȢ�� ���Ĺ�䓄(�^˘�����O���Ӳ8����֔J��F-�,*e��͡Ds3��f-r�Q����[�Ӡ~}C=jQ[�z*�f��8 aي�F�B�LA8���c��n��}�f<)w���@p��%%e��gb�26��eZ�-�xR���{@]P���M *�˖ ��E�G�D�=��e_,��j�$gb�/Z�-��^��
+�A侖��CN�v�w�Q��IC�yA�N���
+���i{�Ng��
+�*cQ��$�xe�KJ䭖�C�q��we�Һ� l�H��a����ymE>��HCM`i�`VM+
+e�� L�V�6Z}`�q̊"�2���US�U�@ᾑLY�Q=b��)�4b	��!ˋ��2dI�{MȢ�� ��+����U69}E�yC��I�4�"_i�e�<��lV�^|��?K���߿�ϭ�>W��E�# k�}��iZT�8 ��<힬$���zG
+�"NN9���4�p � ���ܨ精9��4Zi61!�����<�F$	^h�qJ������l�<��ڿN^�H��WH	&�b ����`�V7�ߞ֛�(-#��^>�y8]J傸i[g3=�Qy��Ėm���| "&р�@D�L�Vŋf����Q��n�-BNv������No�X%R���RC��<��@�_�HmM�0��'|Mz���i/���V��\��y����e�F3k�����EA=o�d�+q�{\� g7��\L�+��ڷ2n.�qe�t+�R�f?
+ee�sT����W���MN��A\�-���l��WEK��j���:vyˮK�
+!$�{`�~�>����N[6�eoìE�A�t�Q�>ݥΌsڹ����H���'��E��g�{lV�����z/�}��{�ri�������>kT6f�����1�z̊�:���ӋCP1������`�#�x��ر�BY�h�S�c��MV�ݑ �
+|H"V�;�^���i��&�[��V�v���!z���-#��~'U�B���a���lq�n���O��cC���m)�k�{�ٜ}16|^�T��/b�����]y�y&<�,ϔ�̓�;���S�u�״<s\�B#��6�sR�������e7��pHY��#\'9_��e8�\%�e���
+��|U�킖[6�}M�⭸NN)i���2m��c�������I#�
+endstream
+endobj
+23 0 obj
+<</Contents 161 0 R /MediaBox[ 0 0 595 841]/Parent 30 0 R /Resources<</ExtGState<</G3 3 0 R >>/Font<</F4 4 0 R >>/ProcSet[/PDF/Text/ImageB/ImageC/ImageI]>>/Tabs/S/Type/Page>>
+endobj
+24 0 obj
+<</Filter/FlateDecode/Length 5270>>stream
+x��]I���ϯ�s ����o�rp�
+�1�F�8@~~�3E�YKMJ-N�b[#�)�֯�NH��υ]��.�_�x�����/O�=]�.�c��鼔���OO���קߞDǜ�R����������#��������?~���������<}����_��ï��}���?��ÿ����?.<?3���������ӷ���eg��u���'���뿸�]���������|���Oy����L8w}�׿_h�㬟�Iy�S�cUǙN���*��'�	��f~�,���'�� �_.�K���+��[vsN(��e����K*�o�s�����������D���|-���g��Y徙`��Y�oH�^.��k#�����婌ѯ1���B.k�sI���WA$;��W�/�
+�����i)�>翠��³��
+�:��v&�R���w�j+��B���b�	��e.;)�t.� 돂Kc���r={k�ʳu�e��|e'��&V:a�ٿ��ʙq���=u(���vY�%�����c��uP�ZHXEJ�zo������>�:�" S��na���$�͝��묱���"[C����?g������7k�߬s��n�b|F,%����4ys^qBc�o��.GL��o��yd��sᵇ�W�1�wv�K�Y*�6@ui�~)�i�+���~���Ɵ1��+e��р4�-��Pdn���>��Q�c�02��� u�Ӟ� ��j�Q��
+�����o$����]z�OU�M1k�RS���
+ �>[A밠�W�D}[��Aw�����߉(�v9�gO|N�³��v��ݝ�9E��� Ty���7�~R�p\�G'��	��Tpzk�'_OA���׉���bzZ��q�M�Wr��SJ���
+��kA@��B0�F�'-^�;��a�;+)@!���z+�#� \N�KN`dc�3=T�i���!O����+�
+��s��40��R��$�9/͇����| �� I���KG��&���I,n�.��� ��2��X4�{���O��%�(m�A�9i�B�գe�$
+���`�ڂe�@D�d��@e$dg?<Ӕ���T=}W��L�FH#�rCE �����2\�7\ ����"Щ�% �"ץ��� VBA�����Ǆ5j#�R�IZ�A��d�:���l>10�p��U��2 �����r��S"�?�zڜuN\3bgiߙ5����L�a'���87&@�
+��b|�����Ⳡd�f��5���J�N:�<9Sg��)9�}���P���!������t�k�� �C�o����W��O�(CaWL���9��s��;$���R�^^V7�+�jfr�7��Ncn��^ͷ)z~c� ���������HB՗P�e�4�O0�͹J�������I�6R^����ǔ#@
+l:F�$	-0�9(�$i�IZ�ƻ�y��!x��^J��P�0k̊���
+�n�q��G�����NAhm�B?�d�UZC�4��
+��"ɀ0ZIz���K��f��t�$�D�a��kU����F�+1������x.�J(�}�4�A�.�R\@���Paa(��
+����bpn��*��ő9������k����/_��ƞg �ld/؈����00`�-7��z�y�R	���s!�U�Ɔ|��*�ZZ���%Y�0e-�Vd��"���R�3�!�b٣�gAIimQZ6DƠ��@��t{`�!n:�1Gey�Gw�bc�HV��|�q�tV�G�<��͑��i���B��#�+)��:�)7��:�Ϊ�h����p�jj-�ђ>�����13:�SZk|����aG+�~�9)���@�b�=:-��6ROgVO�X\���Ǣlv�⒭�C�6N-?��8���DO��(���#�_��6�_�9:2?���䏢�,�$�p�21d&�*cH��x2(1�]�2<3��т�u<ZA)���p
+3�ʴtUiZ.-�!ᶤ&��"�Ծr��S�&[Y4�1sXt�_1)�G� EY��`�FtG��戊�Ha��L8M������:z��,�����~��3��Po�r;P���{��B�O��	�=�<$\���8���dZ2��Z�����̨'r:F�c�#�7\��̆��=Z�:J1y@E���	Ҵ�iI�>��͐
+��^�T�E�7��dN���|;��^<L�T���Z�(��um�-�J���JÛОTǰ�=��<�Y�&BF�J���j$�<6����c�osx%�2�ju���%��z���x�̂��;:�\����F�ܙ�����▍�Hߟ�t����s���;o
+��Q �m���LfX�m�n�i$�TU>i���~���� {�1�b����h��1��,6\K�+D%J@�9���*���"g.M8���J�3贼������ J�3	`������A�����JX
+�!+�n��J\	�9!y�\��[__D��Hr�|��f�&�;�[sAv�9I�-��	�0D̍߾�&���	���ō����j%3�ޕNp�889V�@��b�x�Q�k;�=�2�VϽQ�n��⳱��1��X�������V��y,�R(�� �`�O4*}��w���|Gk��"�I�����Z%��(�fhi��^�$8Bɯz��匢�oc���3(�Gz���	<��Nz�;N�2r� �7 ���$�@�3����^x�:@������i�9
+F���r��t!��>��)�G��
+w����,g?��
+��6������DJ� ���SA�>!��o*}���,b�B�(�8��������v�¶9�8�rg�Ys��B|�eӸ���@mn����-a��b��	jh`�#uB?�G�.t�l�9 ���\Y�
+��)��ym����Ji�S}���PA��h`�, 1�(�*3��
+�_|�0N��
+����mL3j��\G͙�Cg�fh'��T;yO\�\�2 d��؎Sa�!L��&�Oj���Ǧ9 ᭯�����h3��ݫ'+�M�^\�����v�)�n>#\3�mf��Gŕ%����N��H{Y��J[_Z
+$��M�nfy����G�����I�Z�p���hKM�˭$�f�^�dv/dF�*������h * ��0�U^�i¤*K���e�'wd�0[��C&�!��k%[˖�$Od&&`��*'ς�C�Oc��v+���U�p�I��s+�'.e�	P� 0��)��(�|2��B��b+r�ә됩�� ܷ����L#���oD|��M��ɜ���;j��ገ�X�%gdu�p�/2f��;�k�(tS[�#x�?Br0��ʤRS�⮭hl}#�����rm�N�-oM(
+z�cM�f�`��t0s&���O*4C�����y2�J'Ȕ�0N崗W������*�Ʉ�U����I��E�*��Q��@x�CJ�:&g�8Ӄ�ƅ�V._�!�9��1�>]J=Dc#�����!K�'�F~C�"�Po'��:0�׉!n�!3�����1>�O�ˉ������s�{5�����k��	��	��Z&5���)��Cv��Ɉs�ҟK��N"Q����e��"�b�w�ʄ�A�B匸@Ljӝq��q\ق<���i7��rt�Ke����B^��l�?�r����h�׻A!�^nq�:��z�4�Q݀���5�fU@J@�PT�!�HY��=��/��.O'�����IT�<���V���b����m�Dks���Q��Iߍ40V����ɨ�Pӌ"��Շ�(��,�����8{d�G�~-����{	*IQ&�uv�uB�R�D\�\��*�P
+��`��c\����e�qx�Q�-[��?��x��|�L�/<
+8Z���!`,ğ^�e��O?F�ʫAE�{R�7\�kK���q���dd!�M���:�U,�+�Z/�Ա7���:�q���܃r�۔W��F*+��F����Fp^C'ߨ[�9w~H�����r����	��T��8��2 �h�v͕�UO~ע9(�F���1Z4���î�$d��T(�l��E`�Jv��d3��f����.�'��%yf��9U�Q�gL���p ���q�c��JM���&�����& �:p����ӣg5B���4�4�&0�Py�$l�7Wv�.I�v 1&(=a�oXL��
+�|e\2?��2=��I����:ÍV�f���<�ե-K�y�$]:��W
+w�嵆�2 ��$���E��������ď�n����dX��yt�c��<QN3�9����oA)�p��V�����x��O�Nw����Ċ�E�
+���x�<'��G��w��'NL�ޤ��U��6���geG�K��*�r�5F�ac2��D�j:�!�/��;�̗�����c;D�[���w�J�,P�ަLb}���&Xn����Y�S�R�t1$O�q#��}q<��7��L�M�+�C�)}����ɟ��������`��\P�)
+����i��i��G���P�e7�'��2��*`���Z��|6.m2�@o����Vf�b�QA�`�Kݦ������Ӛ�2��(I{¸��z#���j %Ԉ�H��J�Q�����J���8����Ҁ?��b�L;���Y�v����99���z4C&Q��Z��R��kf)l!�*ΰh�v���ܱE(��~l=�*OI7.A~��F�j��MF�Q	��Q�Wc��tFe�@��N������D:{�r���2�S�Am��n���VԄ�W�¸��E�^T��rFq�"��/�n�ȍ��su�3�f2�����5L���\�y��rO����l-a���H�kp��ϓW��U��F��@6HZ�*JN*���Ғi�A���v�� ��֓�G�_C��\����Zȫ��;º�7(^��(�����޻�yQ͢��`��ZU��c|
+���pؗ�nƕTr�C6�O�@��l2�Y��)6yt�?S03}ФP֬�TA������M�91�?�8#��O�ӗ�n��g3s�L� �X.	$�� ��ަ� W༁���Q���J��r�W����j���:S�:#a�:A��	2G�N�}u&7N��I���^c84��3|Ĩ65���lL�/&�&���J�Dv<��=�@r�^864��я��O�Α�L�x���5�{u.w�.��� ���)O����jOh�����O�e��>
+endstream
+endobj
+25 0 obj
+<</Contents 164 0 R /MediaBox[ 0 0 595 841]/Parent 30 0 R /Resources<</ExtGState<</G3 3 0 R >>/Font<</F4 4 0 R >>/ProcSet[/PDF/Text/ImageB/ImageC/ImageI]>>/Tabs/S/Type/Page>>
+endobj
+26 0 obj
+<</Filter/FlateDecode/Length 4831>>stream
+x��]K���ϯ�s k��X,�;��SN���8�؈��zFJ�Y=�ԭ)_lkD5E�U_}��@��N�$N�u��z-� C�o�<��p�;h/N����������ӯ�=@'�RJ�������2«�|��_�"N���������{u��?��>�������w����������qz����I�����ÇӧϏ��I�Ί�?����e��I������^����|���ǲǪ�:ޟ����'?�_�I��?���*�����˪3��ƻ?��Ab�ۘ�˦��k	�e�?�x��x���ˮ��z�p��!��Rk���_�Ƃ�0\�ϗmg�!���9����wĞ�����
+�e�����������2m��C��=h9N;��7�e#�+�^V�u�e-�7�_Z�7�K�k ��v��|��Z��jY�K��˟�V�,A�d9��ɖ>��1yJ��Q�(`|�P-�"}ʈ���k�_�عTX{e��Ǿ��/J��~�����mE�x��Fj��i݆hd~ȗB&�|��D��`�*������!���O��
+n�ji�'����1��6A`�q��
+�4m���cr&���	³�9����B6S$vΑ�$�t�*�L#t�C|�3�h��Ri{%5�ʌ�!	jl�ė�v!��Jm��T��-�bm��|��F��#hDFmay9�������]3Ȯ^e�3:s��Κ
+�?+@/���&a�v\f_[N�r��
+gG���dx�`��[E��A�c��BI]���z��x�cM�D�Cj	ϢŐ�(��N�����;#d����5~�L#|�x���C@�u*�`|jz�#I ���OZ����-%gMoP5�{�ҿ�
+����osG3�s7��-w�0�Z��g�Ǆ�c x|[L��p�!����E䙒�4A�g
+�g�g�i���"ai-q*�\_�y�;��m�)"	s�Nh�4H3k���(B���녟����P(���p{j,��Ƿ50iQ*�j ������m�SB��j�օ)��3�o'$3�<����������s6�|���u�k�?��6�36J��G
+����/+���v��<�C ����F�!�*ݩhU�#B� B0�m����T�]^��Vû�ތz	QWa�0�]1̉ˈ�!�ȪK� �89��#592:��d:O"��x���j>��_�Uۊ�>_���o%����� #�h�vځ֣�A���猑c��4��-۾�q�t��Eʧо��Fe45 3g�S"C`	����+9
+$<yy�-�=Sy<�����J�ղ?}V������:��cD�}���F6�t������c�hg�}0�}a��=���tb;�(U�����ηڽ٤�������$B���*ґ��7"#�l�U{c���ԫ �`���7 ������*9�4�XE�T�����ȃ��?e��D.�\���!��B�ut��{0d��O\M���I����2����������Z]U���ZZq��f�0��5$�O�`k�*�'U�C�"Ǳ�����u��oތf9�*L)zEh=H2x��@P��P�PQ�8�y<k���,�"����뺥�TL���C�g�z�R�)B��0Ub}�cv��hک���f�"G�%�T� 9���j<���V�4�GLl� o-�v��
+5����Nq*�Ɯ
+�Ԙb)��C�̎�	�pL������C�h��V&T�m����ڪl���e�?�x��-lW)�R��kCF�f#�c�
+�Ҵ-�ϒ�ym�BA�E$W� 3�%㛧Y#%)�7cA����!�n*�\�,��Z0�(-��0}pR�^�P҈A�k�(n��4�t��ȗ�"�~Q�F��j�������&�S!��1*	��y�)�
+A���<G��C�g�y�سJ�XZy�\u�y[�X%����y��!��@*�O+��I���R�pڥJe*Zn
+�E}�k&Q������t5�Ve�ڍ�a��M꽈�-E:�ڗ;�@"����
+a�/ؤ��ވ�A��� +��}#dCFB�i�h)�g=>�ѧ�Ո�)�7�%���Ɋ��i}l
+���y<cSƦ�M�_�Ԏ�	t��.�X�<���ƍ�i ��ݑD���[F���<�$����h�-���BҼ�
+HOs &�?��#�K+�!�<��I�8�v8��F��o^�z�K-�;��R��]�KɛW{]ִ4{��w���q}Vg�tK��nZ��*p����
+���祔DڤM�e��d]�6f���=�Л�u*�`F�b
+��ˤF~@��ȾK���/R�U��G�#Ib��+�Xuͩ�R��m57�c��굨e3��)�sM{6(��>Ҋ�׈�ܹ��9o���o)g�#� KR��քT�'6iB&����:�&o
+�$M�L��K�!.3�[�<�����_��Z �����3����-�����/lp#DVKt?DVD���e��,�DY���b"�Ƿ�*(���u9RX���tuX��5^._��@�#8ihF�.A,�(}^���N�����iېS��u��pn�~Ŭ�aݝ�}j�"���I���&�U�
+Vy�#ݙ6��`��BA��^�R]�Y�;U��",C���0���R�h��V8���`x�`�h:6R��\�|Op��ϰ6�V�s\���j�A,�7�^j+�J`�"�����?����j|i�Mr�/):���z	i�����K�^�x ٺ��r(U6b,�d�*��"���������.�'�/Z QO���֡HF����=<��>��� ���xV,7�s�9��W9�������[&6~��'��;��K#Pj�GxyH�vVL��h�`H?�^M�B�j��RC�VG +�[C_"ˍ�ݥŅ���5Mn�H�:���>�m�/�g5�ۜ;�o�4�
+QO���Ԅ�J/�����H�*I~�W��{_����c]��'m���>6���l���v��ig��r^%���s��/2����!e.�,�#������VL�/]��'@ڌՑ�lK�F�LD�fHyx+�T���Ƿ�/,bf :=-ϑn�4)@�NU߬����iqZ�<f�������Xs��uh2[Y��E��n3VC´H� 7����"��"���̾C�T��PД�I��JAQ��mW
+zU�k�	�T�����. S�H)�����7�u��زOccN�_,��v�<s��x&�n��p�{c��ﯤ��iL8��X?֔G�%hKp��N%�"�X�}����Bױ���_~7�MkހN���gΚ����X��`2� ᗸ�����^������_|����*au��J�?/=&T^I��#cfo�������{<Eo�������1{ �����D�F@/�� �Ct�`�걩��Bc��D���j�L�2�P��q!:] ���]�Al��0:y;������eZv�ALT9��iOc��u9vevt�ש=�dj������4k�����2��Y�#��B��#�9"�P��ۈq�x}�Z$h�w�v�p>��}:'E%5�e��5 k�ր$�e
+�T�'����ܐ�j20v�h�b�AF}+����{<����#�ww�9%���K7��c%�JB�-�i�R8�� %���P�rn�&@p#�	V�&��Q�yC��1�JD�s�P��|�B�ګ뚽��ڨ�� �U3*�U
+�ٿ�xV5�j�Z�������@���.eV4w�h���{�!be�D�-+��N^mbKj��}�*��F* -m+����l^�p�ݽ���M�K�ǈ� A���'���X�eb#_z�����~����d��&G��^b��o"b;}nI��g� �) ;�$*c}/��{
+�f�����"y�@'5����%x|Z�����Z@}� e��&�L/8)-��/�z���F�L�<?i�*f�]��&(�.������X��R��,ޜ����>ԉ�������$"u_=��v}�nkE{D����!��޹��R�fu��ZO�t����Y7���eb	���D�,��N�8��n�@����>և��{��16	dʘ$Fj��*�;)��Z}?���tT�+J�Y7<do#��R����}k7o��T���"�Z�s�An�1�r=2��UA3����K��ʎ����G8��nEWq+ %�o����c3�lg`e����# +Zs�j�Ȑ�D����B"��A��Ұ	!5���R0�>�Z-�����e�{��.��&Wrp�|,$xh�"5�ѹ�'��Ώ����2�p�{/'r(Ԍ|p�e/�Y�		�v�*���ei��3���A�@	��rL�F��D�4���+~]��{<��C.&�6o�������DW�A��h�
+y>Di�2�`��v!�I���]����YH�?q7m�i��Ho���r���֍�5��!'�I@s6v�(�
+��D� w#0�6�5�ʅ%�&/���&��K�f3	/�����ߤ.d�
+��XB�u���-x,���LJ�4Gk3[��tZ��� ^!S"k�`�tC�(޻�L���A��i��&�3�a���q��B>P�Ф���
+m��>��1��"��n M�Ԑ��״�s��h,�hj�V*�h���-iä��42V�ɛ��R����y�:0os��$}<��|Ҫ��Tq����C���u�����#WޏPZ�@��˫I�I3�V4_�;��@���l��0;�Q׆t~�,ӌ��˃��R�`i����DF�
+endstream
+endobj
+27 0 obj
+<</Contents 167 0 R /MediaBox[ 0 0 595 841]/Parent 30 0 R /Resources<</ExtGState<</G3 3 0 R >>/Font<</F4 4 0 R >>/ProcSet[/PDF/Text/ImageB/ImageC/ImageI]>>/Tabs/S/Type/Page>>
+endobj
+28 0 obj
+<</Filter/FlateDecode/Length 2637>>stream
+x��]I��6��W�\ 
+��>``2�ɩ����i��	�4���Z(�O"=��a�KF����{�Zx�Ӱ�5/Z�V�9�m>|�}����e�PL�(�n�}���S�e�u-�B�Ӹ{!�B�j}���������}ڽ|+�O��^?�^����/77/o?|���_�����<�?<0v�^5�^5����^>Ȇ�V���<���Ǖ��í�y���a�U�����绰iE�
+k��<��������?Iy�'��Z1�;ۖ+
+LB���%�Ң�oâUҠ�ܶ{�D%���Bt�F#�0����+.E?lòƤ@5�����2�����[	�$��GEm����V`?	}�F�r#@�|��41�����"�t'�r.�t8�r���Q���԰e�
+K
+p<�0;�?&�JWAZ����H���0��(f5�~��,��2���|���[���8��b�T˅���M�h]���zSj6�)�gO�ʞe���xG¾( K�t>+��^��p�+K�S�H�����)�#A�X5 �[�0�K}�P]�������
+	AE�f'9&�D҈�8��d�g��$�4��{J4'ѭB@��|'����k�Y��ܲ��c#��~~'�3p����Z�'c�!h:�Ԛ�L��-�z�H������(��P�6�+~���`���[�ė��`Zk%7C\����E�/P��"zA��4�\���.�
+?y5���&7 N[ �l8�̪�(����Z�m��|�Wɏ����'�:	��,�-�L�n_��S)}MA�w�����1�g��K!�(�N���U*.�M�0a�S��?5��H��J�y
+���D�m}�Ew}M	����*�G�}�1�=�����J��6��MG�GlrB<c$��O`hWr��&��H�WFF�(A��=bm�#�+M)auuBU�U����RY�Ju,� ��H�B��`��v�z�܋%����V��|��$Ȩ9�
+�T�*ΟU�
+_J2F)�a7,�UJ.L�D�n& V������k�	�|!�����I�|2p���'I�F5D@�A�q�S(f�!b�A�r��:�W�\9Dry:ٸ���c�K;���JBFF��DNgL�"��knۄ�{6�>0阊�u2��h4��,(�Y����r���6��t�@M-7,+.Z���%�A	����	�\���������Q~�8x۝j&8�^��QJ-��5�!Ϫ��ak�֌�KY�y74�1�M�1;"�P\�l��C#^y��)��I�[Ny��Ea]JO����Y����yQ��^��P^�S0���#.�2OT��n�(2H�躸<ֵ߯1���
+���y�p\6�R�� ���av��.�\�wġ%21Ԫ�i�	�n�� {.�R���#�1���S�EO9���{����'X�( :|m�Z.���|Bʈ��#�0 ���'\ćI7lqQ��߯Y�
+�nP�q�=�l��D5g%�E9鉣�������t��Ռ
+"�]��l�mM2�� �;�G�LkQ�i!��7-�< �C/�����)R!�{����n"r��w�H�G���o�6O�S6�:��<���&q��u��&�pzp�55!7����rk7��#�����72x��4����D���g���*<�r��J�o~��AG������r��p�N�-ӍZ ��T�T���yb�qe���7�k1��(1�]�abZ��
+pe�c����h#r�2�0&�1���sc�-��=Ӽh8�l%�pA�%�7��ĩ�<¦��-(�v��W���,�t�� .��~39+�������8O�J��Aq���ԯ�����3��>��	@��|�6�P'q��v��P�b^nu�~�<�'��N�m��N��&ml�<.���Cw�$�R�Ls�~��4��R:C�Wҥ��H��J-���vyK�q�D�9��.��Z������:�X�B�
+9+�$!g�廜U�@��M�ެ�A�k�&��}�m.�3<���o�t`I[����p�ks�L�'��TyAq_d�k]Vkxҧ�PJ�e-1�P��5�,���Y2�)�U�o �v0.�sي]n����H�h���=(�N��O���B$H��l��a���&�9�r�1N�9�4OQԘ���k�r.�t8�L��<슘v�b��^�b��\��se��k���	`�um���*�+5Y�������ik٭X����:�q���c��r�jH[{��(�q�l�h͛:���	�"���"NH��+�e,�����wt<A){MЈJElbzo~��r;��#�-i�bzLPEa��n���G'�F�e3u�p�T˘׃y����J��].ב4%����R�����- 3��`�*Ԉ=^K6����~�6ש�u��z�H����0XX��:�\����U͍�-S�Z�
+I�t��u/K��"r�J�<��D������k
+AfƉT.Q�?*
+�(�ϨX	>[��mqᴵ����>6̩�O�H��$����c�_�QA�6L]?��'�$&/"�4>�YwL�W(g���q�}���W��z��Q��m�jX���W�E��%���\����B�)3.�����
+�d�
+endstream
+endobj
+29 0 obj
+<</Count 8/Kids[ 2 0 R  6 0 R  8 0 R  10 0 R  12 0 R  15 0 R  17 0 R  19 0 R ]/Parent 31 0 R /Type/Pages>>
+endobj
+30 0 obj
+<</Count 4/Kids[ 21 0 R  23 0 R  25 0 R  27 0 R ]/Parent 31 0 R /Type/Pages>>
+endobj
+31 0 obj
+<</Count 12/Kids[ 29 0 R  30 0 R ]/Type/Pages>>
+endobj
+32 0 obj
+<</Pages 31 0 R /Type/Catalog>>
+endobj
+33 0 obj
+<</Filter/FlateDecode/Length 17>>stream
+x�3400P@�C. L
+endstream
+endobj
+34 0 obj
+<</Filter/FlateDecode/Length 16>>stream
+x�327P@�C. k�
+endstream
+endobj
+35 0 obj
+<</Filter/FlateDecode/Length 182>>stream
+x�UPI�0����+$Ƽ'U�C��kE�$
+�A��XuT����P�(�7�$�2�0�]��)�o�._ɨ�������ª`�(�M��jY
+��fG�BSp�6��H�L���ƈ3Sk\L�3�8���h[�<�:��c���Q��������|��ϓ��Z�A�C\c��_�Z?^~O�_��+�jhLc
+endstream
+endobj
+36 0 obj
+<</Filter/FlateDecode/Length 79>>stream
+x�M�A�0�b?ЄR��1���I���0����C����qv겕�����V�s�e�M�Z�,,�/X_��=Z�
+endstream
+endobj
+37 0 obj
+<</Filter/FlateDecode/Length 154>>stream
+x�U�K�0���D�k��TU���U�B��H���5H�
+���F���w��o�`m�$8�C�P�F�Q(}}6A-���X�L�i2��Z��G{%[/�x-����x$
+Ӿs�)l��	:��Z�S����'�|+�@{�4���Ug���7| ��K�
+endstream
+endobj
+38 0 obj
+<</Filter/FlateDecode/Length 462>>stream
+x�USI�$!��
+}��
+爫�>T��:a2ɞ�K	0B����.�4A�D	��PW0>C�AI�23sI@�@fx�i��}f�����U�M��\8��@�����)�*w������@���j�R�fM�ͼ����C�"rM�F�c]��
+��?
+��(�.��L���ru�X��JA��������VX���v�=L�Jnٵ	�G��M��t+<mR�s>�l�nPݰ{C)��K��G��C��l�CY�↮=�v49�1O�VOu^��<��瑎i�%��
+�'��'���M��W�yQ�@(�"�~��W{��?���bi����
+�{t���������Ӽ�%�@�w*=�L�����9g�����u:��O�d���m���}�'��T�����S�g��M���c��?�j���ng/�����D�1o[=�j�6��MW��a��x�O�f��� >���
+endstream
+endobj
+39 0 obj
+<</Filter/FlateDecode/Length 544>>stream
+x�UTI�#1��|@bG爫�>���N�{|B %�	�p�2��19��F�+�n��c�[	��E��X�〧qx%�����#SA�u� x�:��c�9���X袜�]p���q*D��$�n=��\��֍���F(�!?/����t���t�c2[���^k��ې�j�ޡ���Q���+��Q�J[�	ݜq.Y]\~O#=���b����V���r>J;(�b_/�7�i�.���|�	D;xZrM^�Rb���h��G�q@�cx&p}+��������j>�d\�׽�j�M���WH�;�g�:��-%��忪n��@glk:� �]��i6�h\�^w?���T>�c�bU��������'l�k���i.e��OI5���� ��v#(t��I���̣5L
+�f�<r��+� ���AS;��
+=�|Q��-=��.普�o��IG.�sd�#�p\��X!� g?���C��_��9��0�+��WO3��̈́N[/��h�OZ��tI�����^�һ��P��
+endstream
+endobj
+40 0 obj
+<</Filter/FlateDecode/Length 522>>stream
+x�ESK�$!�{���/��穉�Y���vK�ZQ	$I������Hb�p�!0�6a���~""R��~�>a0�3�澝�c.4�U��e�� ��BC�ۙ]U�4������TĔ��э��`6���	��6g�p\P�׮	&���~������y^d���x#ѓ�i��v������L��4��ƾ�i��̥pO�1^��cخ��i���gQ�.��՝��"fP�\�SB�^'ϝ����BgA/I|���f����=�]�6�FW/D���O���
+�:Iไ4�f�J�cՊ���l�E5���U���5�3~_���VJ����S�K�{�wu�^���k��M��2�y��K�O�"!�iBK�s#q�)�<��uK�����
+�4&g�3\M*Œ�Q���8���_�E��<d��O��w�ںt�K��	׈�ud�4���]��^]�6�Rb�!#�R�#	�A�f.V��w��}�+�i�����Y_S���J\�\�Կ�?}���
+endstream
+endobj
+41 0 obj
+<</Filter/FlateDecode/Length 196>>stream
+x�MPK�C!�s
+_ U>$$�y�h��oG�����cc#�fМ��SF#Z%�j��>�����(((bBZ�5q
+	�ηD\@���jK[�P�!!�u)H%nI��RY���ƄZ�tgG��b�N���ۨ	1=����3\#吤\��2o2vO���h��c"�v�٣CV��kw����
+Ggݕ_��_�w��L*L�
+endstream
+endobj
+42 0 obj
+<</Filter/FlateDecode/Length 180>>stream
+x�MPK�C1��� U���y�h4����U���;�0�
+��t��@~������n�ɀ�$9!,�V@�W3SH��k�Ȉ|�������v[X�����{ m�p5M�³��Gf���q��Ѱ�}YBL�N�P�U?���\㈎oI��KlϨ�u�7�ӄ	�v7_w���>�{����^�Df
+endstream
+endobj
+43 0 obj
+<</Filter/FlateDecode/Length 116>>stream
+x�M�;
+1C{�B0؉��}�e
+���e2L�ϲ|�����F���cpJ��V}0Qf�D
+&�7���K��+T���N?��q
+��Z[ۯE'%f,��*Q����ą/�[L&�
+endstream
+endobj
+44 0 obj
+<</Filter/FlateDecode/Length 85>>stream
+x�Uͱ
+�0��)~KlP���d�6�v���;]�Ʃ�h.��T�noQ�4;9Y�E�S�9�i>�x1Gc�=t�s��
+endstream
+endobj
+45 0 obj
+<</Filter/FlateDecode/Length 194>>stream
+x�=PK�1��� &	�I������2`lG@�M04Û-��6�D�W�0�]_Q1w%��F�O#uSmV�q��v�< Xm���㆑��;��j�C�y�uL�����nj^�����/ȰG���j��{πd�7r�y2�-��/6��fO/��I:c�9��[E�6{]^��k?[kK�
+endstream
+endobj
+46 0 obj
+<</Filter/FlateDecode/Length 46>>stream
+x�354S0P07P�5&&f
+�F�
+)�\01cs3s#��T�4. ���
+endstream
+endobj
+47 0 obj
+<</Filter/FlateDecode/Length 165>>stream
+x�UPI�0����3,6��$����v��4�I`��dtFCe51����u�֧p��M��ff6�Y��^8r����{d�2�2Q��a
+m͠����]PŒ��ԅ�ۄ�iu���B�6�K�z�y�=u3������p��ڵrM�?�3�+½�˫|[�De
+endstream
+endobj
+48 0 obj
+<</Filter/FlateDecode/Length 63>>stream
+x�31�P0P0�T�571W0� 2�R��
+�!b�\`Q3����� ���ʀ+����J� o�j
+endstream
+endobj
+49 0 obj
+<</Filter/FlateDecode/Length 351>>stream
+x�U�Kr!E箂
+����S�L���)P[�#��=�n�@�n��X*���(�/ff��j ����@ġj�Q���mF��J? @���(D�*О���-�gu����9�sTK!��R��(6�2Ae�B��p�je������y�h�L)�F���P�D8f�`x�`�c=�༵ w��v��[��"�2u��?����w~������OA%��0�l��cn�=��%�:��N�,�1ˤ�l��s����
+�� $�c��T8�P߅̴�\�(�r�d���%;��5�%м��z�:
+E0��4�qo>��L(�"愲�`u��>5��&������N)F�S� uN��
+endstream
+endobj
+50 0 obj
+<</Filter/FlateDecode/Length 79>>stream
+x�M�;
+�@E��U��?QgA!�p�߆1H��k�H�b8�T�8X�d(�mA�	��Y!Si��>L}S�Un���:
+endstream
+endobj
+51 0 obj
+<</Filter/FlateDecode/Length 270>>stream
+x�MR1r1��
+}�7��L&���m�:I'XB�30}��������{�L\�*�V��� �/�4tsW�9�n&���M+d�""�ޅc�Ɉ��DO�#�c��Е7x7��ug�Y��V��\��2��H �y�	=J��ݪ����.ެT�3����i�>�E��!�v���,�9�5oh�kc�=N�ֿ���o>�Q��pP����^���h�`���Za�0t�x(�␑�<F-��R�Ʌ�Au�p��(�sAW�j����u,
+endstream
+endobj
+52 0 obj
+<</Filter/FlateDecode/Length 443>>stream
+x�MTK�� �s
+]�.�7�I��,��;e>��&
+�e�L,������'A�1M(��KDD����Q����i���3`�)YlZ�|�(����i�$�h�,_!ұV�Ai�D��1m�@ϸ\V==���O�֥�yۇ́N�Rz�IʁN�𪻡�
+�.�v/Q�\����5n|ԧ�����𳡊,S7��IU�����d���Q�0�k}���u��`t7*{��cW��x8}����K�Ye�ɠI�E��uU�uA�@���nZ=&�V��>��Z՝.3'���ʏ�2y޳�S���z�3.˚x�.���g'O�2h�i��z*�}ZX��N�Z�q�)�:o�r��s���"�;JL�"	$�ѵ�e�l(�{�U�w�g&��E���������v��~w��]O���sB�l�w�6�) f�V���m��_ϲ
+endstream
+endobj
+53 0 obj
+<</Filter/FlateDecode/Length 101>>stream
+x�U�A� �b?`����iz��_%��6��]��U$�2#�YH�ƭ2+����"<�/2�j����E�I,�u��h�Gò
+�e[�����
+(�
+endstream
+endobj
+54 0 obj
+<</Filter/FlateDecode/Length 318>>stream
+x�U�Kn!D���.���<EYLJ���
+v��g��&(-�<a��&0�4��r8��#j�EA.x�`�+���% ��2Vr������Wc�s�8�9˞�U�����4�4b���dH.�x������D)�������z�NJ�8����G�X�E������
+�y�.!:2��4q;�W��+i��Ւǣ0x���;H���nz5f�/�j�F�#/��L{a�vd&�iw�a+�ҫy�Z8$�UC�n(�o��5�,��. �56�Z�捴��յx�B��qw�+(���>�F={_X���i����O�
+endstream
+endobj
+55 0 obj
+<</Filter/FlateDecode/Length 333>>stream
+x�URKn@!�{����0 z��4]���6�Ԥ+��xt4�D
+��Rt���-�"���cAK�^���{�j�$iP���"l�t<�qr��ԮI�uG�T<�[?��0;�:��ɖ�	�+�qW���mMa�]���x���
+t��OQ�b�2VA*D�O�v>Wi�4���*W�Dq��v(*el� *#��)_;s�VEG�t�%�qf�]�O�.���ZPbB\.���i���Q�3y��s_z�O��(SG�y"���]�X;��\Jl��3s��N�،�v����������YZ��"�s����1Vd/;�A��x�8ߊ[ۥa���]����o
+endstream
+endobj
+56 0 obj
+<</Filter/FlateDecode/Length 77>>stream
+x�E��	�0D���0HB��>!�P�o�����}�̠0�#=959�x*v�|),�kPP��ܢke�=��][T�q��s�
+endstream
+endobj
+57 0 obj
+<</Filter/FlateDecode/Length 524>>stream
+x�UTI�!��+�L��S�3��:$����	)U*��ѡ�.0a(~��c���G��DDv�v�����ZE����>:�Ca}�9�N��E�,x#:�0�<�4M������*�ӕҀLC��x�
+ߏ���2;��x���D�Ѩĉ&���b4��e/I��PO��D3�fI�� f�x8�ôJ�}ŵ҉l���E�a]_a^K&�:��h`�C<�nlX~��}����v߇H��6��Z�φ��4Д;���R������X<�W�ߨ�z��c��=t��;Q�z�ڍY��e�k����F��)N+���A����aV�25�������t�O�2#�ʩ�P�QH��B`5�r��y��F8�%~�%�;Q��M��b��a�jT��]�"M�5O��5��%�1"�r%���SƂ|n�<�9AS�4��}�T3��FT��	�GxCI�̕��%
+W�y���^����<�^p��a����z�v��'q��a���{E
+�iF��d�(
+|?
+��NJ���>�  
+endstream
+endobj
+58 0 obj
+<</Filter/FlateDecode/Length 342>>stream
+x�URK�]!���ހ�䫬�T�
+^�?M�ѓG�G�l:4Ч�':1~Q�����i�]�
+r������<�˘_""
+���b7�/� �2g�c��O���$*���kTu�������Ւ��&���n��̤�S�$0ӣ �#�n��L_��?Fu�s�t�f�n�?"Z��]�r�)�Uo�Tw%s��.��<�doz
+Ŝ�wW?����"�����|�TZ5�w�d̵���.q)�d���5���%R񗿄A�^�)y�܈�=��c�i�u��o��9��D�T-H>�F���e(9�����$3(��5wHG�*L�~�\�W�ݾ����W��
+endstream
+endobj
+59 0 obj
+<</Filter/FlateDecode/Length 265>>stream
+x�U�1�D!DsO��P�����M�����k�������� �U�CE&�Tz��L�ԗ��BE@3���B�N�Q��Ss�Yb�ܣ��	����	h*	<��q�P�[����<���	�=n�TLw?���ng�EGLӬH���q�����n�֞�j}|2R	�~�wÔ�C�Ni`�e��#K3!��ύ&*_4�w�� w ߾�:��1���t�d�q$���ξ�-H�����-D)v1r����ao�7�S� U�
+endstream
+endobj
+60 0 obj
+<</Filter/FlateDecode/Length 307>>stream
+x�M�K��0C�>/�B���yR�h�Ȏ�f��z�I�`8rU����x2
+�>�F4{X<
+V�ɣ�3f���*!މ��ꈚ�u�!��2���J�Ϻ�\9_�ǡh^�nG����UG&%���j��4
+�d�+�ߒ���Q�H&��f����P��x��Di�%Ƙ�������i����؃ A9�H�į�;���:>K�6�P+΅��M_Еuz9h�|�����D$;�͝���?��w�����O�UV�DB.��{�M� 3�'�qp1�s��}%
+q%Z��T�����̿@�Lj'æy�W�K���l
+endstream
+endobj
+61 0 obj
+<</Filter/FlateDecode/Length 77>>stream
+x�=�A
+�0ѽ�������҅������3�WpH�3���mJam�:���l�w.���lbGi��B�C7��E�
+endstream
+endobj
+62 0 obj
+<</Filter/FlateDecode/Length 80>>stream
+x�330Q0P01P�515V053Q�522TH1��[+�r�ds���HL�|\eW�
+2 ������id�aep�q ���
+endstream
+endobj
+63 0 obj
+<</Filter/FlateDecode/Length 77>>stream
+x�5ʻ	�0��^S�YB�B
+e�6����w�`�`8/8;��I�^ڨ��N�s��1�Qd"��hb��E���+
+endstream
+endobj
+64 0 obj
+<</Filter/FlateDecode/Length 427>>stream
+x�URKn(!�s�\�����y�驋���*@����$��Ai��z8Hé��&�ϯ��1��N*B=X�ij���<W�  >G���
+ժ⋺���Q�5��cW��:.T�#���#d��U��Y�Ej6�H�Xo���#��Z�!&䠯&��!B"��!�-)e��D'uL��%�݉�B��9�6
+/m�{i)�A���9�*&�z��u�}{�cX���E�r�;,�Pw�Dh��H�u�F2/x�`����5�#;j��ζ���
+���5�%�z:�����옇%��%[�T#��=�O8"㨸R���fj�$?�������$�}OB:���r��,Nr�B�O��i����w~��X��>9�� �Jj�}܁ڨ,��N��$�I]�>Y��I�{�Ŏ��� ��fO��¤m���r-��~ ����
+endstream
+endobj
+65 0 obj
+<</Filter/FlateDecode/Length 98>>stream
+x�=�9�0D�~N1��%�B��[ �<�5�B���aLj<�����_\eG�-U&3g��)��p�f�R8�[|��\�j�/}q�����Y!�
+endstream
+endobj
+66 0 obj
+<</Filter/FlateDecode/Length 341>>stream
+x�ERKr� �s
+_������"���c��l";2�D�	:�ऀ��M-[������D����Ɨ�"_""��v����i��.�tE��<�~9h,`^G��XP���{ҹ]�A�<T�Ku �ާ���t@�&VGH��I1(�36K&J/	+'v?�<mg�[�1��`2 �R�d��=5����~*���6�8;�5ѹP^�Fj���ڭ��t��+Iiq��� )l��=*��5(����
+�j�h��Ӵ 1���&�����bi�y÷I\W�P��+E���^�z�(�C �Ϣ��,�κw�{η)�u�Ij�;�D|�	���Y�[���R7�w
+endstream
+endobj
+67 0 obj
+<</Filter/FlateDecode/Length 316>>stream
+x�URIn !��
+ Y	����
+H=��q<����PD(��
+G�os�~��J"�DDLа�������4�c1
+���ASPo�����~T�4'��ģo�r&��O���b������0�O[�j��I��dn˒c;X�j��fj�ɺ��3�p�5�4t�9�
+��|���-\�dPt�Os�S26��ʅ�	i(|��y���]d��e2��+�4�/�K�!�_O������ ����&�`��
+r��g$l;$a�*w�C�A#�9ַ�7鄥����Rr앜O��w�F�~�-��xV�]ݟ�ݾ��5�\
+endstream
+endobj
+68 0 obj
+<</Filter/FlateDecode/Length 209>>stream
+x�M���1DsU�h�7U�?X��Աp�xh��Ѐ����; 1��U�>���&&�b�)�KD����
+\�=w-t�4�����X�d����t���R�l*x@"����3ל�
+j�7���p�,w�o	8:|��M���L�\�^&vDMJƣL��D���<�ëܑ
+��^�ym�7Nu�a���v.e>a���\+C��ĩh��W�
+endstream
+endobj
+69 0 obj
+<</Filter/FlateDecode/Length 87>>stream
+x�U�;
+�0�ݧ��r�R:��_K
+����2i��@��PwL3b�M�KR���cc������5�qL���X��=颓��
+endstream
+endobj
+70 0 obj
+<</Filter/FlateDecode/Length 79>>stream
+x�U�A
+� D�}N1����>����������\q!��aj(,x��Ă��
+Zuck7��Ae����j6��N/���
+endstream
+endobj
+71 0 obj
+<</Filter/FlateDecode/Length 307>>stream
+x�URKr� �s
+]����I�������� �,�`&z��=���&P�4�������
+<|�@�w��^��%��l���Z$��DZ�la��x�h6��ƤgJpm6Wl�+�}_M�։�Z��&����CW�x�É����ǆ���`����7ݎ��)��ՄuG�6x30�T���w���RB��m}�whr���
+�i�	:٤�ՙG� �����X��T��$4=��E5��}S;#z�N$�1ǯ�&�Qx5)�3�j�m��D�j
+|<�;aO�Oe�3F�	�s_��\��ݾ�/x��
+endstream
+endobj
+72 0 obj
+<</Filter/FlateDecode/Length 81>>stream
+x�U�A
+�0D�}N1(81i�>".����J��=�Ä����9
+'���x$[֕����{K���v����#q�%/Ge
+endstream
+endobj
+73 0 obj
+<</Filter/FlateDecode/Length 44>>stream
+x�321R0P07S�571W042�R�`B�@YcS��T�4. ���
+endstream
+endobj
+74 0 obj
+<</Filter/FlateDecode/Length 203>>stream
+x�MQKn1��� O��y�����[�L�f��)�(=��p|�h@ʊ�
+Ů���\T�Z�*@Sq�=���c^C�Z�q���p�;�6
+�(�z&ߚ��7,�8����۶Li]-���b�X%�<X<A"			�r#K*AgP9N1j��{h�7���:�׏��-m.�/�G{G;��+�I�w�������3~����wQ�
+endstream
+endobj
+75 0 obj
+<</Filter/FlateDecode/Length 93>>stream
+x�M�A
+�0�y�~��m�D�#�!��*�*ކY�u��G	x36l�t�@]
+)�r��ˋJ��򶳐ҩ�Z'��#G�Ň���=�].@ �
+endstream
+endobj
+76 0 obj
+<</Filter/FlateDecode/Length 68>>stream
+x�355V0P07S�571W051P�54RH1�	)�r��r��P��
+9\`-���BLoWW �f�
+endstream
+endobj
+77 0 obj
+<</Filter/FlateDecode/Length 104>>stream
+x�U�;� �ާ� 1`l�>�U
+r�v�"�=��O����ܐX��}�.Q�H�UtQ-���@�1�����K-����V�8�c�+@�����i�S��x�(E
+endstream
+endobj
+78 0 obj
+<</Filter/FlateDecode/Length 84>>stream
+x�U�K
+�@�}O�L��xz�����#	IKlȀ�'���R#^��#,6�~@�\���GZ�wbh�¦���zO
+endstream
+endobj
+79 0 obj
+<</Filter/FlateDecode/Length 275>>stream
+x�MQ9�� �yE}�}�{�Zm2�OWM�;*#�$�c@'z� tB�CMV@�n����A��/Eڈ'H��j��)��II�{�K,\-�.��ɱ�%����&86$|s�o���Zmʓ�n� �.�3*���l���A�]�fDiUɔ)�.r�`c1F-w��FJ%�.�k*ye����ˢ��>ۺ��pz�Sxfߐ�#�M�.�G���%�Qs3t�문���qTl�Q��r������#�O��	�&L�c��x�v�R|�f{�o�π��o�s-�
+endstream
+endobj
+80 0 obj
+<</Filter/FlateDecode/Length 206>>stream
+x�M�Kr1C�>�.�)c���S�,z�M�O��	�lh5pQT�xKɒt|��=E�R��_�5T`:P��pK�������q�u�]&��R��B�؆�K��.��lQ �k�֡��"1>%i�����)�\���v�&�z	�J�L��\@
+Xo�n��Z�����si;��u�qZ;��b�(�W��	;_��%s}��UW9
+endstream
+endobj
+81 0 obj
+<</Filter/FlateDecode/Length 310>>stream
+x�M�In�0�zE@s��� �a��k@-��r�,.14���	K|QS5t&�o�+���f��wsᗈ�33��?d	���M�/w�:�,݆�n&���ۨ![uO��X�n�4��z`��qL|2��|4_�H�2?�<���dʕ��q7�1M�N�C��#^$�١����>.':�.������|��N��6a֔RAZ�[���'apl^�5]6�K�cIKyF���1�f�]3©��nS�����$yn�ku�恬�yMu6��Q�����5��V�^��p�Y�U���P��,�O���}�?}䌒
+endstream
+endobj
+82 0 obj
+<</Filter/FlateDecode/Length 220>>stream
+x�U�Kr!C��B��_�өT���)h�tvO	CE&(4�b n��r�]Lx�(�$�0
+G�����Q���Vy���{�Q�tPo�x�ʸ�E��ȫ�`M��
+�n/�E_� �<C� I��[=O��~VW����@�
+ק�(?�b
+�EXnEB��5P��y�j��&��y2�J��	�;���ȝ�q�9�p�u���<��v����[L�f����``�
+endstream
+endobj
+83 0 obj
+<</Filter/FlateDecode/Length 392>>stream
+x�]SK�1��uF����Q�������FʪCSP@L�4��p�������\_f�!���%��<C}n���Wf��
+����!��>��X_����j��� � �Y.�������a�?�6
+��@V��<#8o�&��̭i��}l(6|�i�jډg8���:~�V�5=���	z5�|eP�3�aw����V?��Vu��$�CěU�n;��B�:�**�����5Z���0]�ƶ-�T[��;�Uo���Һu���7T���z�JZk5�{��(�
+L�Ǵ
+홭ޗ�[��	�q+'��[�K�^�@p/�ݍmE��Rm��G#ʃD�h�'$Ywէ'T�9����UC����Ƈ 8���*��ǟ�{�ȧ�x
+endstream
+endobj
+84 0 obj
+<</Filter/FlateDecode/Length 76>>stream
+x�330P0P02Q�571W057S�54RH1�3Ab�����B���)
+��H!������`��A��Õ��� ���
+endstream
+endobj
+85 0 obj
+<</Filter/FlateDecode/Length 179>>stream
+x�MPA�0���@�@����4����:�4]O�l������A3�R��[�'�L��J@�P�|��+T�*]���Sԍ�-u�vԽ���v��S�{�X2�_���6LLf�5�Ce,(�l��4TZJhG�iH���GFΥ�<z�]`���q�=u����4ΚY��ß�.���J�
+endstream
+endobj
+86 0 obj
+<</Filter/FlateDecode/Length 79>>stream
+x�=̻	�0�������V�O)��ۀ��}p�?}�S:[xp�b�)Ј�7�Ϣ�`9�Qnu���
+����7.����
+endstream
+endobj
+87 0 obj
+<</Filter/FlateDecode/Length 105>>stream
+x�=�K
+1нO��Ŀܧ�Yd�-
+qv$,�w�<-�����/U��b���(�]3)�dRL�������En8�	nn�g��r�zu�C_�m�(
+endstream
+endobj
+88 0 obj
+<</Filter/FlateDecode/Length 97>>stream
+x�=��
+�0C{M��o{��!�n����NŇ�%A�G�(X
+�|�G"h��jR��.	�
+4Ŕcs̷����t�b�M~;�{�b[�΋��� �
+endstream
+endobj
+89 0 obj
+<</Filter/FlateDecode/Length 83>>stream
+x�=̱
+�0��)~KC0�DQ
+g�6�ҝ�,T(���BPXp2���g�I`�W�ՓEk��Lקͦ�~�e�,u�E/��d
+endstream
+endobj
+90 0 obj
+<</Filter/FlateDecode/Length 87>>stream
+x�U�A
+�0D�}N141��������J�����h��GI�9���q/쉒B3J�_�e	�~�>GmE~e�zOJ.9�8G�
+endstream
+endobj
+91 0 obj
+<</Filter/FlateDecode/Length 75>>stream
+x�360R0P04�Pе06V0�4Q��TH1���B�����B���2��T!,
+gX��-�!9�r�2�Ҹ i�-
+endstream
+endobj
+92 0 obj
+<</Filter/FlateDecode/Length 67>>stream
+x�360R0P�Pе06V0�0Q��TH1�
+�r����.�l��22	� ��f)�9�+� X��
+endstream
+endobj
+93 0 obj
+<</Filter/FlateDecode/Length 41>>stream
+x�352U0P0V04V052R07SH1�p
+-̌�R�Ҹ ��9
+endstream
+endobj
+94 0 obj
+<</Filter/FlateDecode/Length 59>>stream
+x�361R0P03R�5�0W02�T�53�PH1�245��r��s���L������4. ��8
+endstream
+endobj
+95 0 obj
+<</Filter/FlateDecode/Length 405>>stream
+x�MSI�$!��
+}�,�ޓs���u�,YS��x���
+
+��6
+U�-�c��oQ���������KUU`����b��ނ���'�;���	��)&�?�P;H�݂����UO�5E��S�MT�}��������{��\Qͣh_�AT��Ps~<����@���I��l��k{Tr��x߲;�%��'��,'�8C��`f`�
+��rbډ��,���.葴-8�b:���
+�����k6(?�����)�o(.�
+�T�O�,�~��Fricޭ�_\�&��et�hos�q�iv�H۽�|��"�����@S����zTiI��~K�.�50��,��NB}Y�'MS��x�c+ q�\G�_Ah��
+�5SNe$���~?��	�}�i"��o��v�����|II���<�
+endstream
+endobj
+96 0 obj
+<</Filter/FlateDecode/Length 326>>stream
+x�U�In�0�zE@q��� ����׀Z���)5����Q#U�E%#���str��4����|Pu���7G5r�$�*�c^TTӅi�%լC�\Ei�zt�[gD��W1[U�J�lk�h�k^L�!�]3=:b�������}]fh�Ӆ@r��*�~��~t�`aTi�
+��8�����N�W�;���I�"b�g;wy�l.��tJP*��[��C,ϊ�X-*8�t�	�6�W��?q�v�3��I��Ԟfs�	�g�y&�v5ҖqlSm��k��[�}���7\���3��{]���������8٧k�����U��� �'��
+endstream
+endobj
+97 0 obj
+<</Filter/FlateDecode/Length 312>>stream
+x�=RMrF!�{�\�o���y�N�������!:LQ{_�b�ė�uR�6?$i'�e�'���P;
+O����A[-����f�-TS�o1�q7����
+�S8,�L(9�հ��S��œPi7YW������͝��Jϖ�Z��C]��I�&�̔-3BF��^bTwh�2�����)���"?un]�[a�x�+Y|�L��B8Ue��=UiF{��-ImĬl��tI��2b7�$���j�'�f���+Du:�2z����M<�e�J�g���߶9�,f�yTgJ�������]��R�
+endstream
+endobj
+98 0 obj
+<</Filter/FlateDecode/Length 326>>stream
+x�M�Kr�!����8%Ђ��O�f1��6��č*��5�Puw�P�J_\&��O�ɤϢhI=A_����"�Q��T��S�c��<�$�rz��βb/�!�ܩz��Z���X�6����?#��$�
+2�Yо�1g8��¶r]�v]e�D����A2b�St�����7D�l�Ufr�#��� � ����~����?�F��|m���rl`�};�=��Z��ҵ8��>iT�D��S�����3�X�N��|�����'�f7m��G-�xQ5�`N��'�ԅ�F����H�<EW���[�l�_QR`F~øB�nz{��>�]��/���
+endstream
+endobj
+99 0 obj
+<</Filter/FlateDecode/Length 333>>stream
+x�ERA�-!�{
+.���<=�k��;�����H,��S725�on&F���a_3?�n�>+3�Q�"��6<�:�`� ��0��6_Ud�Ө˳{(1;�H����N���1Ϋ+�Ao����Q��JsPׅ�i��
+B"�-v�6�ָYP�MR�l����?L��e��	N�
+�;lO�O����Oc<�y2�R�����Hv���".�
+2�y�o�F��z\O"��H�5�?� C�КO������ʧ�l6���q2�4��B���꠮�+�A�Qnw�u���0�;^��-s�,���Gy�K\����~��.������|�,
+endstream
+endobj
+100 0 obj
+<</Filter/FlateDecode/Length 180>>stream
+x�U�;�0Cw��p�O,Y�IQtH���~�g�0)'�h1f�&��Pv�-6�h�����
+�~�Y/��q33Ӂ,7w�����v�q�P�r�JW�;i^��D[�":v2h���������(�&�e�N�q�x��=��g�Qk(d�+�OֳW����X���4��\������7ݲI
+endstream
+endobj
+101 0 obj
+<</Filter/FlateDecode/Length 423>>stream
+x�MSK��0��\��"~�����Y��;�ӝ�e�1H�_A)�42	b,���X
+�
+d6돻�bB�
+ɕ�I��6����p~�~�>'$���`���d�mR�R�k�n$	�H���
+�;̤V5��G�&��
+%�{��A�}Liz6� �д�T�0��Շ��ƞѝ�!M\�+z}
+�a{|U�5.���}�k'���Ґ�
+qt�\M���h*�S��-�&L۲r��5�q����ӳi�5%�*P�y5HC�*NPSn��4u��j��{CӠ�(o}CƍL������LI�L{�$������k��&�ʯ
+Y�����F[�c�R�N�9:���^�|h$��s���˪\�Iϙw��]�MQ��R>\^AS[ �n���k�̩GoָcWޯr����be]�VS���t�l����	.ǁ
+endstream
+endobj
+102 0 obj
+<</Filter/FlateDecode/Length 211>>stream
+x�M�InD!D���.@�x��(����-�A��y�].l�Q{�06���i��Ks^�^�]�����C��
+&;IkE5a<��QMg�xΗ�C5�O�I{X&T�6*%Nho�F���PD�)oQ�="C����wQ��$*�Ay�j{����j(v�������Aq�fWX5��P��TS%�[?˪LG�-vv����ta��_�-��Y�
+endstream
+endobj
+103 0 obj
+<</Filter/FlateDecode/Length 187>>stream
+x�U�A�C!D�����E�cj*���o�D�Ivi����̦����
+?A���:_�D���.z�tQw~Y���d���j�)��y2�M����6�ȂAh�!"R|��������������ӣ��
+Zh�t|�'m�L[�5�*w��2j����v� ��[�0]3�7ǧq�����!���n�O�
+endstream
+endobj
+104 0 obj
+<</Filter/FlateDecode/Length 282>>stream
+x�MQAr� ��
+}�;�ޓN�����LH7F-d��
+i�`8��/Z��"�e�k�E��rw�j
+\E��fxQϪ;h¹� mWB!4���n���+h��ULt�V�Rq�0��bGD�m5��m�]���y�v�\���`W�ۏ7h��bg�p�s�����M��W��T�eKB�;��~�`�<@�
+�B���.��$���M�U	�%17�L�Ó.w��C�J=K�>��+�3B�g�V�>x�n�
+�}7�YGJ"N3���3,�{��W����Q~Y
+endstream
+endobj
+105 0 obj
+<</Filter/FlateDecode/Length 94>>stream
+x�U�I
+�@�yE `g����0��*��x+���,��*d,P6ʭh8enC����_;4�cH�&Z/�;o�F�����	�/e��g�y<d��2
+endstream
+endobj
+106 0 obj
+<</Filter/FlateDecode/Length 45>>stream
+x�32�P0P07S�577W043R�54RH1�	Y�eM�R�Ҹ ���
+endstream
+endobj
+107 0 obj
+<</Filter/FlateDecode/Length 319>>stream
+x�U�I�%1D�>p��p�l�z�����*k�0<�ܠ��t$��������L_�̸����,���-�����ɋ�US�盭��˸�}��_
+�]0v��,Os�C&�olv�O3�wF�~�����C.�RB�PT�~,3Q��Y��������`1� �Ϟ�ucq�\��$��!i\H�
+q�Z�K���S���K�|j����OCW�ήE� ���8��N����^>�X��$K<�M6��d����SQ�n	d�DA�� Y��%?M��xn�����Z+�4��nn����������s���
+endstream
+endobj
+108 0 obj
+<</Filter/FlateDecode/Length 208>>stream
+x�U�Kn!D���.���y&������քճ)l��� �@wO�8:��U���Wc�h��G��W����|��D	�%�n�5���ܚ5�*��n��z�h�&lTE
+��S�
+ڸ��.�B�Q�m�j�����t��O>����ٚ���	�ǂ%AW���y#v[�N�jX�MK��4�:��~z�!�j���W]��}�?�X�
+endstream
+endobj
+109 0 obj
+<</Filter/FlateDecode/Length 266>>stream
+x�]QI��0��|�-6c�Fs��_[��d�� PU�
+����_xS�;�'�����]�x��(tu����j*�!̔�� 8�L_d�P�,��ԏM9�X���d�5���s�sp.�T�EֹL��̭Х|
+���-s�=��������<�o#�r-��v����@ӂ3c\�	X�SYu�DW�}I*��q��$Լ���8<6�ǂɨ̡yk����H<^z�WL�g�yf1>s�%3�0tE9��/�h��
+endstream
+endobj
+110 0 obj
+<</Filter/FlateDecode/Length 327>>stream
+x�URI�e!�s
+_�R��y^�U�_�߶��T��'q�'���	��?�2�i��>�=����|aVt�/UU�EDT3D�e�i��"2��,�s���*qEQ;yN��%��n覛k��IȰ��ip�S���(pR��j�L�XL�W�BeO��$�f0��X�w��w�<=hg8})䐅>�����O�n�(?ʩ��iN{�Wt�rG�e�~���]у�b�|�&��ͻ�9aFU�˥���y�W���k_������u�d�e��e��t�,��
+��n�4ɹ����޹��+�Ӫ�`��Fg���O�n�?V���
+endstream
+endobj
+111 0 obj
+<</Filter/FlateDecode/Length 332>>stream
+x�MRA�!���|�)�����ښC���[�v�x1h�p�h����4h�Ha~��8;od�efF�>2��<*U�b=n�Ly���QTo�r(��]X�QG�ܯ�,���}ɗy��H�8J"�X�>Pi���d�OܞG�]U��֙�,�	�b����)�;��*��}y\IT�zC�Ϥ�^�`g�,ه/�}8����]��';>�m%��|F!c��yz�&�tj@7�QC����(F�:��Jڶ3[!�������n��m0|��P�m���w^zEI3���#�r�$�d�t�E9b�Ȟ�����i�0�j>�W����Gy���U&��
+endstream
+endobj
+112 0 obj
+<</Filter/FlateDecode/Length 178>>stream
+x�U�A�D!D���.`G(=��Lf������d\=�
+�������-%%Q|�
+�E<���\8F�����ڢ��eCu���|��e��v��A��s��{`�eY���Lco��{�� ��)'�G�6\E#�)(��|�M��ĕ;.;Qy�KWTjl��iL��|�]~�O���FZ
+endstream
+endobj
+113 0 obj
+<</Filter/FlateDecode/Length 413>>stream
+x�MSK�%!��)|�����F�Y���J
+Pצ!�6�� �1�� �y��$
+���e�%Hxv�2ֻ
+����ϣ�;2���4�40U��<�֛ᛏZ��K�urt8�r*�wg�$H��
+͠i uk*�a�<��At�t̍T�A�u]�6͝��<�����y:��$w�ROPhu��5<��@�ծT���l�vhzY���`����`�E�e����k���G��a W��cQ��p6�� ��Ok	Gt\~URW���"�Hm��:�5����J��Xc��{/�|ѡM����^F����e�A�q���:�e�m�6X���:���i�q�2����#QF{]�KI����������ГK�ܯ��ř�5/��f�>$���T�d��C��"�	�SX��=�����~�=����
+endstream
+endobj
+114 0 obj
+<</Filter/FlateDecode/Length 188>>stream
+x�U�K�0D��b.@e>�<��.��o+�JW<03�c9А��u�B��>�Y���I�����aχ��h�`��86R�GDD��Bݯn4��\�՛�a�������gY�j�N�%XʀN�d�Qe#m�6H��:/.���r=�ζ.U�ԷDN�^��+��A���V�gZ7\��wzӋ���L�
+endstream
+endobj
+115 0 obj
+<</Filter/FlateDecode/Length 205>>stream
+x�U�Kn1D���.���l8OGQ��o#�mi��*�pd``
+px"F�
+_B�闤$����������E�^s�4.mY��2�]V�3�M�����
+2����Ar�l
+\vƪ���̾/�qw�\wM�2���E>�h`���LR�u��;m{�E}�(�䚟T�i�F����L��ngߋ4�C�=t�6<�r�}�k�S�
+endstream
+endobj
+116 0 obj
+<</Filter/FlateDecode/Length 78>>stream
+x�=��
+�0������@�B<��_DE�;ٲSF��%�2Ze�����f9�_��YLz�,���B����q���x
+endstream
+endobj
+117 0 obj
+<</Filter/FlateDecode/Length 103>>stream
+x�=��	�@лU����O9l���Ț�c�	�q�&F<�_��U���R�Z����;gn��fiJ
+��y��j4����E4}Z�W�p��T(O
+endstream
+endobj
+118 0 obj
+<</Filter/FlateDecode/Length 97>>stream
+x�5�A
+1�~�>`XK���O){H�-��m�(G�Bx�B��k����"�1��e!�,��8�ul�J�T���im�}���Ԗ�}�c��
+endstream
+endobj
+119 0 obj
+<</Filter/FlateDecode/Length 184>>stream
+x�=�A�� D�>�\���6�9O������V�$���f�v(H�Z�H;>�Dt|Ś�}.P	�����`p�[���,���0Սx.$b���)i���s���u�:L���;�������!k�0e��B��^�j��4P��JQ��8���V�,Z0�)�1dg4��[Z+���K�2���Lt�W�C��O~b"Gu
+endstream
+endobj
+120 0 obj
+<</Filter/FlateDecode/Length 86>>stream
+x�U�1
+�P�=��>����q��_���#!$�(��O�2����� ����Y������s��n�:\?i��I�ā&�p
+endstream
+endobj
+121 0 obj
+<</Filter/FlateDecode/Length 337>>stream
+x�USAr� ��� ;X66�'�N��_;��Ms�l��d�JTPP�*8}�K�D3��`�����
+i/�o%(�rw�TN8�����<d|��׺����I�(�6����h�N3ۡ;�q�iEG̲a�v���UP44�J��@Q�]�[!�P2:�B����"����ѡ[�	J<�X>xL��AH���:�w�	���5�t��a	�khS!/�^�8DҦ+/+\�&ʒ�6���D��W��)5;�]tX��q���J�O](V�~2����w�Ť��9W�SN�o�gý?�&�D�:&I�0�D�}��H���V�yF��Y�c���0����}��?
+endstream
+endobj
+122 0 obj
+<</Filter/FlateDecode/Length 43>>stream
+x�326S0P0�Pе00P04�P01TH1䂉X P�(�+� �l
+endstream
+endobj
+123 0 obj
+<</Filter/FlateDecode/Length 338>>stream
+x�US�q1�+�N@..�Ϻ\~����е�>Z�
+�$ 4Ԯ
+�>��%t��&����za����v�w�n���*�i�F\���1-�!I���8�,�z�N!B5��Q�2FTO	�>K8�5T#?��鞪j�S��j����=PU©�e�)���9�����������1�lH�G�d5�(m� SO����UZ��4��)�K�H92#��,J;������ޙ,��M��q�a��+U:|�NVz��MS��ɢ�]T�<i��f�xs��P�2ň�L2�%�m��l�B��F���������}tc�F#�ʠ{���w���%sS�̓�����U~[���
+endstream
+endobj
+124 0 obj
+<</Filter/FlateDecode/Length 165>>stream
+x�UPI1��
+>�Q������z���U�5'�1��,�9YQ���R�U��z]P�^ `�����F�d wBD�%d�P�n��2���d�(�حh�`ʝ����
+��)���:)��}�J���o:��.����3����N�+�\XBǝ�V�����e�ɝ4;}�M?i;GC
+endstream
+endobj
+125 0 obj
+<</Filter/FlateDecode/Length 292>>stream
+x�]RI��0��|�]l��=��C���) N2s�1HB�!�2���p�ojQaG�&㗙�6�+o/"����7^E�>����,ЃU�M��dYP�<Zͩo�r��2w9�#Wc@��)�s$����FU>�:�	S����O��1�%@c.��`n���O��vV�{�4�+ׂ�@j9M-4-8#0Ƴ:!�Cw*�N���l�6�Fe]:�KB��A�J(���cB|�0�94o-�U��Ko��i7�c�{"�,�g�d����"G���ۄG}ޣ)����{��i?�w��
+endstream
+endobj
+126 0 obj
+<</Filter/FlateDecode/Length 286>>stream
+x�]Q�j�0��W̱9�vҴ �S�]��p��+�e!+�}��Ѓ�Y�{������& ��j(`g��4����Y�ڨ�Fɪ�u�����S����B �O����wOz<�ػ�����T6`�Ź�� %jꀕ��{kB�h�Z�
+&��S��!�fG��8[�Q��ɵ�|k{��DQU���ba�;��zŋD���(A���|�~���H+zw�^�dtHȜK�Q����x� �\�(ʔ�e�.�k�j_���#���dC:zZ<�l,��ō.���<���
+endstream
+endobj
+127 0 obj
+<</CapHeight -880/Flags 4/FontFamily(95##fallback)/FontName/AAAAAA+HONORSansDesign/FontStretch/Normal/FontWeight 400/ItalicAngle 0/StemV 109/Type/FontDescriptor/XHeight 600>>
+endobj
+128 0 obj
+<</Filter/FlateDecode/Length 696/Length1 9260>>stream
+x��=ha��{wM�4?B7�!6V��u�h�-6g{��\HRۈ�NҡTD���Cq�����K����.~l.RC�.G�cpq����y������-� "\D�ot|Ǯ���+@j*o�lb�v`{�*	� ��\5����s >Ƕ���KwA� �8�mE��{A���N�2��m��b�s��ޫ�}���yk�h|�W��Y����w��Ly��n��Ȓ>z�I�h�!����r�nB^�&�H��4���?^�/C�����lt��O�~�߉Nt�����X����Qtw�#/L�;��Hؿ�2�vޛ_�$���~=]�nڑAݸ%�`�q��
+bKs�VIK�RF���z��b����� �D�����<�@1j����<�è�yorc|}�?�>�L��ؑ��e��u���{+��t�%c����!DB�~!��h�P��)W�����S���fzO�+�'��>�4�wjz;p�WA,�Ē.��Xc�T�?�lf �� ��R�e�eƩ��.9��2�M�rX��e��PƦB�i�cS�L�&;I��>Lfp8�_�zT)bc2L�Y
+d0��l�0[>�ߜ������q)R�D�Lv��Nvc2��K�\��IL�#��XkU��l�%��;N1%%%%%%%%%��D������P(
+�B�P(
+�B�P(�E�'��J'�
+endstream
+endobj
+129 0 obj
+<</Ascent 1068.85/CapHeight -713.867/Descent -292.969/Flags 4/FontBBox[ -1066.89 -708.984 1694.82 1645.02]/FontFile2 128 0 R /FontName/BAAAAA+NotoSansSymbols-Regular-Subsetted/ItalicAngle 0/StemV 206.055/Type/FontDescriptor>>
+endobj
+130 0 obj
+<</BaseFont/BAAAAA+NotoSansSymbols-Regular-Subsetted/CIDSystemInfo<</Ordering(Identity)/Registry(Adobe)/Supplement 0>>/CIDToGIDMap/Identity/DW 0/FontDescriptor 129 0 R /Subtype/CIDFontType2/Type/Font/W[ 0[ 600.098] 1374[ 863.77]]>>
+endobj
+131 0 obj
+<</Filter/FlateDecode/Length 232>>stream
+x�]�Mj�0��>��3��N tc%�@�����������,r�b7L�	$��o�kO.����`rd#�~�a���j�Τc*�,:0���a_.=M�I	�?qvk�;������{��p��Ù�a���)'��W������[���~��ß�ku��_�-�A��fdR!Ȯ�:Ő���'sבI�4/
+d�T5E}�/���2[�H��P@2�#|�|Ȯ\?M#ob
+endstream
+endobj
+132 0 obj
+<</Filter/FlateDecode/Length 36>>stream
+x�+T0 BSKSC��T�p-�<C�(�L�U  ���
+endstream
+endobj
+133 0 obj
+<</Filter/FlateDecode/Length 10>>stream
+x�S  � r
+endstream
+endobj
+134 0 obj
+[ 132 0 R  5 0 R  133 0 R ]
+endobj
+135 0 obj
+<</Filter/FlateDecode/Length 36>>stream
+x�+T0 BSKSC��T�p-�<C�(�L�U  ���
+endstream
+endobj
+136 0 obj
+<</Filter/FlateDecode/Length 10>>stream
+x�S  � r
+endstream
+endobj
+137 0 obj
+[ 135 0 R  7 0 R  136 0 R ]
+endobj
+138 0 obj
+<</Filter/FlateDecode/Length 36>>stream
+x�+T0 BSKSC��T�p-�<C�(�L�U  ���
+endstream
+endobj
+139 0 obj
+<</Filter/FlateDecode/Length 10>>stream
+x�S  � r
+endstream
+endobj
+140 0 obj
+[ 138 0 R  9 0 R  139 0 R ]
+endobj
+141 0 obj
+<</Filter/FlateDecode/Length 36>>stream
+x�+T0 BSKSC��T�p-�<C�(�L�U  ���
+endstream
+endobj
+142 0 obj
+<</Filter/FlateDecode/Length 10>>stream
+x�S  � r
+endstream
+endobj
+143 0 obj
+[ 141 0 R  11 0 R  142 0 R ]
+endobj
+144 0 obj
+<</Filter/FlateDecode/Length 36>>stream
+x�+T0 BSKSC��T�p-�<C�(�L�U  ���
+endstream
+endobj
+145 0 obj
+<</Filter/FlateDecode/Length 10>>stream
+x�S  � r
+endstream
+endobj
+146 0 obj
+[ 144 0 R  14 0 R  145 0 R ]
+endobj
+147 0 obj
+<</Filter/FlateDecode/Length 36>>stream
+x�+T0 BSKSC��T�p-�<C�(�L�U  ���
+endstream
+endobj
+148 0 obj
+<</Filter/FlateDecode/Length 10>>stream
+x�S  � r
+endstream
+endobj
+149 0 obj
+[ 147 0 R  16 0 R  148 0 R ]
+endobj
+150 0 obj
+<</Filter/FlateDecode/Length 36>>stream
+x�+T0 BSKSC��T�p-�<C�(�L�U  ���
+endstream
+endobj
+151 0 obj
+<</Filter/FlateDecode/Length 10>>stream
+x�S  � r
+endstream
+endobj
+152 0 obj
+[ 150 0 R  18 0 R  151 0 R ]
+endobj
+153 0 obj
+<</Filter/FlateDecode/Length 36>>stream
+x�+T0 BSKSC��T�p-�<C�(�L�U  ���
+endstream
+endobj
+154 0 obj
+<</Filter/FlateDecode/Length 10>>stream
+x�S  � r
+endstream
+endobj
+155 0 obj
+[ 153 0 R  20 0 R  154 0 R ]
+endobj
+156 0 obj
+<</Filter/FlateDecode/Length 36>>stream
+x�+T0 BSKSC��T�p-�<C�(�L�U  ���
+endstream
+endobj
+157 0 obj
+<</Filter/FlateDecode/Length 10>>stream
+x�S  � r
+endstream
+endobj
+158 0 obj
+[ 156 0 R  22 0 R  157 0 R ]
+endobj
+159 0 obj
+<</Filter/FlateDecode/Length 36>>stream
+x�+T0 BSKSC��T�p-�<C�(�L�U  ���
+endstream
+endobj
+160 0 obj
+<</Filter/FlateDecode/Length 10>>stream
+x�S  � r
+endstream
+endobj
+161 0 obj
+[ 159 0 R  24 0 R  160 0 R ]
+endobj
+162 0 obj
+<</Filter/FlateDecode/Length 36>>stream
+x�+T0 BSKSC��T�p-�<C�(�L�U  ���
+endstream
+endobj
+163 0 obj
+<</Filter/FlateDecode/Length 10>>stream
+x�S  � r
+endstream
+endobj
+164 0 obj
+[ 162 0 R  26 0 R  163 0 R ]
+endobj
+165 0 obj
+<</Filter/FlateDecode/Length 36>>stream
+x�+T0 BSKSC��T�p-�<C�(�L�U  ���
+endstream
+endobj
+166 0 obj
+<</Filter/FlateDecode/Length 10>>stream
+x�S  � r
+endstream
+endobj
+167 0 obj
+[ 165 0 R  28 0 R  166 0 R ]
+endobj
+xref
+0 168
+0000000000 65535 f
+0000000017 00000 n
+0000000153 00000 n
+0000000346 00000 n
+0000000384 00000 n
+0000002600 00000 n
+0000005807 00000 n
+0000006000 00000 n
+0000008328 00000 n
+0000008521 00000 n
+0000010928 00000 n
+0000011122 00000 n
+0000013528 00000 n
+0000013734 00000 n
+0000013898 00000 n
+0000018755 00000 n
+0000018949 00000 n
+0000025221 00000 n
+0000025415 00000 n
+0000030253 00000 n
+0000030447 00000 n
+0000035103 00000 n
+0000035297 00000 n
+0000040083 00000 n
+0000040277 00000 n
+0000045621 00000 n
+0000045815 00000 n
+0000050720 00000 n
+0000050914 00000 n
+0000053625 00000 n
+0000053751 00000 n
+0000053848 00000 n
+0000053915 00000 n
+0000053966 00000 n
+0000054055 00000 n
+0000054143 00000 n
+0000054398 00000 n
+0000054549 00000 n
+0000054776 00000 n
+0000055311 00000 n
+0000055928 00000 n
+0000056523 00000 n
+0000056792 00000 n
+0000057045 00000 n
+0000057234 00000 n
+0000057391 00000 n
+0000057658 00000 n
+0000057776 00000 n
+0000058014 00000 n
+0000058149 00000 n
+0000058573 00000 n
+0000058724 00000 n
+0000059067 00000 n
+0000059583 00000 n
+0000059757 00000 n
+0000060148 00000 n
+0000060554 00000 n
+0000060703 00000 n
+0000061300 00000 n
+0000061715 00000 n
+0000062053 00000 n
+0000062433 00000 n
+0000062582 00000 n
+0000062734 00000 n
+0000062883 00000 n
+0000063383 00000 n
+0000063553 00000 n
+0000063967 00000 n
+0000064356 00000 n
+0000064638 00000 n
+0000064797 00000 n
+0000064948 00000 n
+0000065328 00000 n
+0000065481 00000 n
+0000065597 00000 n
+0000065873 00000 n
+0000066038 00000 n
+0000066178 00000 n
+0000066355 00000 n
+0000066511 00000 n
+0000066859 00000 n
+0000067138 00000 n
+0000067521 00000 n
+0000067814 00000 n
+0000068279 00000 n
+0000068427 00000 n
+0000068679 00000 n
+0000068830 00000 n
+0000069008 00000 n
+0000069177 00000 n
+0000069332 00000 n
+0000069491 00000 n
+0000069638 00000 n
+0000069777 00000 n
+0000069890 00000 n
+0000070021 00000 n
+0000070499 00000 n
+0000070898 00000 n
+0000071283 00000 n
+0000071682 00000 n
+0000072088 00000 n
+0000072342 00000 n
+0000072839 00000 n
+0000073124 00000 n
+0000073385 00000 n
+0000073741 00000 n
+0000073908 00000 n
+0000074026 00000 n
+0000074419 00000 n
+0000074701 00000 n
+0000075041 00000 n
+0000075442 00000 n
+0000075848 00000 n
+0000076100 00000 n
+0000076587 00000 n
+0000076849 00000 n
+0000077128 00000 n
+0000077279 00000 n
+0000077456 00000 n
+0000077626 00000 n
+0000077884 00000 n
+0000078043 00000 n
+0000078454 00000 n
+0000078570 00000 n
+0000078982 00000 n
+0000079221 00000 n
+0000079587 00000 n
+0000079947 00000 n
+0000080142 00000 n
+0000080925 00000 n
+0000081171 00000 n
+0000081423 00000 n
+0000081729 00000 n
+0000081838 00000 n
+0000081921 00000 n
+0000081969 00000 n
+0000082078 00000 n
+0000082161 00000 n
+0000082209 00000 n
+0000082318 00000 n
+0000082401 00000 n
+0000082449 00000 n
+0000082558 00000 n
+0000082641 00000 n
+0000082690 00000 n
+0000082799 00000 n
+0000082882 00000 n
+0000082931 00000 n
+0000083040 00000 n
+0000083123 00000 n
+0000083172 00000 n
+0000083281 00000 n
+0000083364 00000 n
+0000083413 00000 n
+0000083522 00000 n
+0000083605 00000 n
+0000083654 00000 n
+0000083763 00000 n
+0000083846 00000 n
+0000083895 00000 n
+0000084004 00000 n
+0000084087 00000 n
+0000084136 00000 n
+0000084245 00000 n
+0000084328 00000 n
+0000084377 00000 n
+0000084486 00000 n
+0000084569 00000 n
+trailer
+<</Info 1 0 R /Root 32 0 R /Size 168/ID[<CF16F6D8A6C3AFA85A138B1E8C8610D6><CF16F6D8A6C3AFA85A138B1E8C8610D6>]>>
+startxref
+84618
+%%EOF
